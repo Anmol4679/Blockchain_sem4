@@ -612,12 +612,23 @@ export async function getAccessList(reportId) {
 }
 
 export async function getReportMetadata(reportId) {
-  // Public metadata without wrapped key
   const contract = getReportRegistryContract();
-  // We need a custom call since getReportForCaller requires auth
-  // For now, return what we can from events or use a view function
-  // This would need a new contract view function for public metadata
-  return null;
+  try {
+    const res = await contract.verifyReport(reportId);
+    const exists = res.exists ?? res[0];
+    if (!exists) return null;
+    return {
+      exists,
+      revoked: Boolean(res.revoked ?? res[1]),
+      doctor: res.doctor ?? res[2],
+      patient: res.patient ?? res[3],
+      title: res.title ?? res[4],
+      issuedAt: res.issuedAt ?? res[5],
+      sha256Hash: reportId,
+    };
+  } catch {
+    return null;
+  }
 }
 
 // Export provider for direct calls

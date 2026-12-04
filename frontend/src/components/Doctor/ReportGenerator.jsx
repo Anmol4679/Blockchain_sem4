@@ -3,6 +3,7 @@ import { ethers } from 'ethers';
 import { createReport, getSigner, getCurrentAccount, getAllPatients, getUserProfile } from '../../utils/web3';
 import { generateReportPDF, wrapKey } from '../../utils/crypto';
 import { uploadToIPFS } from '../../utils/ipfs';
+import { PatientMedicalHistory } from './PatientMedicalHistory';
 import '../../index.css';
 
 export function ReportGenerator() {
@@ -22,6 +23,7 @@ export function ReportGenerator() {
   const [reportId, setReportId] = useState(null);
   const [sha256Hash, setSha256Hash] = useState(null);
   const [generatedPdfBytes, setGeneratedPdfBytes] = useState(null);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState(null);
 
@@ -137,6 +139,7 @@ export function ReportGenerator() {
       setReportId(hashHex);
       setSha256Hash(hashHex);
       setGeneratedPdfBytes(pdfBytes);
+      setHistoryRefreshKey(k => k + 1);
       setSuccess(true);
       setStep(1);
     } catch (e) {
@@ -201,7 +204,8 @@ export function ReportGenerator() {
       
       {/* Step 1: Patient Selection */}
       {step === 1 && (
-        <div className="card p-4 mb-4">
+        <>
+          <div className="card p-4 mb-4">
           <h3 className="font-medium mb-3">Select Patient</h3>
           <p className="text-sm text-gray-500 mb-4">
             Search for an onboarded patient who has published their public key.
@@ -247,7 +251,9 @@ export function ReportGenerator() {
           >
             Next
           </button>
-        </div>
+          </div>
+          <PatientMedicalHistory patient={patient} refreshKey={historyRefreshKey} />
+        </>
       )}
 
       {/* Step 2: Form */}
