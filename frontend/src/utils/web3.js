@@ -568,6 +568,15 @@ export async function getAllPatients(offset = 0, limit = 50) {
   return contract.getAllPatients(offset, limit);
 }
 
+export async function getDoctorCount() {
+  const contract = getAccessControlContract();
+  return contract.getDoctorCount();
+}
+
+export async function getPatientCount() {
+  const contract = getAccessControlContract();
+  return contract.getPatientCount();
+}
 export async function getReportForCaller(reportId, fromAddress) {
   const contract = getReportRegistryContract();
   // Call with explicit from address

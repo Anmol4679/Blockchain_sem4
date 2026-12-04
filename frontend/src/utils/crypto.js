@@ -33,6 +33,17 @@ export function sha256Raw(data) {
   return new Uint8Array(sha256(bytes));
 }
 
+/**
+ * Compute SHA-256 hash of a string, return hex string
+ * @param {string} str
+ * @returns {string} 0x + 64 hex chars
+ */
+export function sha256HexOfString(str) {
+  const bytes = new TextEncoder().encode(str);
+  const hash = sha256(bytes);
+  return '0x' + Buffer.from(hash).toString('hex');
+}
+
 // ============================================================================
 // Wallet-Derived Keypair (deterministic, recoverable via MetaMask)
 // ============================================================================
