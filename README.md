@@ -220,7 +220,3 @@ Data → uploadToIPFS() → Try Kubo → Try Pinata → Fallback: generateLocalC
 ## Credits
 
 Built with ❤️ using Hardhat, Solidity, OpenZeppelin, React, Vite, Tailwind, MetaMask, IPFS, and Web Crypto API.
-
-All 64 tests pass. Production build succeeds. Zero Supabase. Zero keccak in app code.
-
-*(Generated with Codebuff 🤖)*
