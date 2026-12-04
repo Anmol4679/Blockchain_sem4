@@ -218,24 +218,9 @@ export function RoleManagement() {
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    {user.type === 'doctor' && (
-                      <button
-                        onClick={() => setPublishTarget(user.wallet)}
-                        className="btn btn-secondary text-xs px-2 py-1"
-                        title="Publish Key"
-                      >
-                        Publish Key
-                      </button>
-                    )}
-                    {user.type === 'patient' && (
-                      <button
-                        onClick={() => setPublishTarget(user.wallet)}
-                        className="btn btn-secondary text-xs px-2 py-1"
-                        title="Publish Key"
-                      >
-                        Publish Key
-                      </button>
-                    )}
+                    <span className={`badge text-xs mono ${user.publicKey && user.publicKey !== '0x' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-yellow-50 text-yellow-700 border-yellow-200'}`}>
+                      {user.publicKey && user.publicKey !== '0x' ? 'Key Published' : 'Key Pending'}
+                    </span>
                     <button
                       onClick={() => setDeactivateTarget(user.wallet)}
                       className="btn btn-danger text-xs px-2 py-1"

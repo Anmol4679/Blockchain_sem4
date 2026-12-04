@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { getSigner, getCurrentAccount, getCurrentChainId, getReadProvider, resolveRole, CONTRACT_ADDRESSES } from '../utils/web3';
-import { formatEther } from 'ethers';
+import { getSigner, getBrowserProvider, getCurrentAccount, getCurrentChainId, getReadProvider, getUserProfile, publishKey } from '../utils/web3';
+import { deriveKeypairFromWallet } from '../utils/crypto';
+import { formatEther, hexlify } from 'ethers';
 import '../index.css';
 
 const BADGE_VARIANTS = {
@@ -14,6 +15,8 @@ const BADGE_VARIANTS = {
 export function WalletHeader({ account: propAccount, role: propRole, chainId: propChainId, onConnect, onTopUp, children }) {
   const [balance, setBalance] = useState('0');
   const [copied, setCopied] = useState(false);
+  const [keyPublished, setKeyPublished] = useState(false);
+  const [publishingKey, setPublishingKey] = useState(false);
 
   const account = propAccount ?? getCurrentAccount();
   const role = propRole ?? 'none';
@@ -22,9 +25,10 @@ export function WalletHeader({ account: propAccount, role: propRole, chainId: pr
 
   useEffect(() => {
     let cancelled = false;
-    async function fetchBalance() {
+    async function fetchAccountState() {
       if (!account) {
         setBalance('0');
+        setKeyPublished(false);
         return;
       }
       try {
@@ -33,10 +37,40 @@ export function WalletHeader({ account: propAccount, role: propRole, chainId: pr
       } catch (e) {
         console.debug('Balance fetch skipped:', e.message);
       }
+
+      if (role === 'doctor' || role === 'patient') {
+        try {
+          const profile = await getUserProfile(account);
+          const hasKey = Boolean(profile?.publicKey && profile.publicKey !== '0x' && profile.publicKey.length >= 132);
+          if (!cancelled) setKeyPublished(hasKey);
+        } catch (e) {
+          console.debug('Profile fetch skipped:', e.message);
+        }
+      } else {
+        if (!cancelled) setKeyPublished(false);
+      }
     }
-    fetchBalance();
+    fetchAccountState();
     return () => { cancelled = true; };
-  }, [account, chainId]);
+  }, [account, role, chainId]);
+
+  async function handlePublishMyKey() {
+    setPublishingKey(true);
+    try {
+      const provider = getBrowserProvider();
+      const signer = getSigner() || (provider ? await provider.getSigner() : null);
+      if (!signer) throw new Error('MetaMask signer not available');
+      const { publicKey } = await deriveKeypairFromWallet(signer);
+      await publishKey(hexlify(publicKey));
+      setKeyPublished(true);
+      alert('Encryption key published on-chain!');
+    } catch (e) {
+      console.error('Publish key failed:', e);
+      alert('Failed to publish key: ' + (e.message || e));
+    } finally {
+      setPublishingKey(false);
+    }
+  }
 
   function renderRoleBadge(r) {
     const labels = { admin: 'Admin', doctor: 'Doctor', patient: 'Patient', none: 'Unregistered' };
@@ -89,6 +123,21 @@ export function WalletHeader({ account: propAccount, role: propRole, chainId: pr
             )}
 
             {account && renderRoleBadge(role)}
+
+            {account && (role === 'doctor' || role === 'patient') && (
+              keyPublished ? (
+                <span className={`badge ${BADGE_VARIANTS.success} mono`}>Key Published</span>
+              ) : (
+                <button
+                  onClick={handlePublishMyKey}
+                  disabled={publishingKey}
+                  className="btn btn-primary text-xs px-2 py-1"
+                  title="Derive and publish your P-256 encryption key"
+                >
+                  {publishingKey ? 'Publishing...' : 'Publish Key'}
+                </button>
+              )
+            )}
 
             <span className="text-sm text-gray-500">Balance:</span>
             <span className="mono text-sm">{balance} ETH</span>

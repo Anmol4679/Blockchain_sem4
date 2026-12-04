@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { createReport, getSigner, getCurrentAccount } from '../../utils/web3';
-import { generateReportPDF } from '../../utils/crypto';
+import { ethers } from 'ethers';
+import { createReport, getSigner, getCurrentAccount, getAllPatients, getUserProfile } from '../../utils/web3';
+import { generateReportPDF, wrapKey } from '../../utils/crypto';
 import { uploadToIPFS } from '../../utils/ipfs';
 import '../../index.css';
 
 export function ReportGenerator() {
   const [step, setStep] = useState(1);
+  const [patients, setPatients] = useState([]);
+  const [patientsLoading, setPatientsLoading] = useState(true);
   const [patient, setPatient] = useState(null);
   const [form, setForm] = useState({
     title: '',
@@ -18,13 +21,35 @@ export function ReportGenerator() {
   const [txHash, setTxHash] = useState(null);
   const [reportId, setReportId] = useState(null);
   const [sha256Hash, setSha256Hash] = useState(null);
+  const [generatedPdfBytes, setGeneratedPdfBytes] = useState(null);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState(null);
 
-  // Doctor account from MetaMask
   useEffect(() => {
-    // In full impl, this would track the connected account
-    // For now, assume doctor is connected via WalletHeader
+    let cancelled = false;
+    async function loadPatients() {
+      try {
+        const list = await getAllPatients(0, 100);
+        if (!cancelled) {
+          setPatients(
+            list
+              .filter(p => p.active)
+              .map(p => ({
+                address: p.wallet,
+                name: p.name,
+                publicKey: p.publicKey,
+                hasKey: Boolean(p.publicKey && p.publicKey !== '0x' && p.publicKey.length >= 132),
+              }))
+          );
+        }
+      } catch (e) {
+        console.warn('Failed to load patients:', e);
+      } finally {
+        if (!cancelled) setPatientsLoading(false);
+      }
+    }
+    loadPatients();
+    return () => { cancelled = true; };
   }, []);
 
   const next = async () => {
@@ -45,12 +70,16 @@ export function ReportGenerator() {
       setLoading(true);
       setError(null);
 
+      setStep(3);
+
       // 1. Generate PDF with embedded metadata
+      const doctorAddress = getCurrentAccount() || '0x0000000000000000000000000000000000000000';
+      const doctorProfile = await getUserProfile(doctorAddress);
       const pdfBytes = await generateReportPDF({
-        reportId,
+        reportId: 'Pending',
         title: form.title,
-        doctorName: 'Dr. [Doctor Name]',
-        doctorAddress: getCurrentAccount() || '0x0000000000000000000000000000000000000000',
+        doctorName: doctorProfile?.name || 'Doctor',
+        doctorAddress,
         patientName: patient.name || 'Patient',
         patientAddress: patient.address || '0x0000000000000000000000000000000000000000',
         diagnosis: form.diagnosis,
@@ -66,40 +95,48 @@ export function ReportGenerator() {
         .map(b => b.toString(16).padStart(2, '0'))
         .join('');
 
-      // 3. Encrypt the PDF
-      // In full impl, we'd need the patient's public key and derive wrapped keys
-      // For now, use a placeholder - in production, use the crypto.js wrap/unwrap
+      // 3. Encrypt the PDF and wrap AES key for doctor & patient
       const aesKey = await crypto.subtle.generateKey(
         { name: 'AES-GCM', length: 256 },
         true,
         ['encrypt', 'decrypt']
       );
-      const encrypted = await crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv: crypto.getRandomValues(new Uint8Array(12)) },
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encryptedBuf = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv },
         aesKey,
         pdfBytes
       );
+      const encryptedBytes = new Uint8Array(12 + encryptedBuf.byteLength);
+      encryptedBytes.set(iv, 0);
+      encryptedBytes.set(new Uint8Array(encryptedBuf), 12);
+
+      const patientWrappedKey = patient.hasKey
+        ? ethers.hexlify(await wrapKey(aesKey, ethers.getBytes(patient.publicKey)))
+        : '0x01';
+      const doctorHasKey = Boolean(doctorProfile?.publicKey && doctorProfile.publicKey !== '0x' && doctorProfile.publicKey.length >= 132);
+      const doctorWrappedKey = doctorHasKey
+        ? ethers.hexlify(await wrapKey(aesKey, ethers.getBytes(doctorProfile.publicKey)))
+        : '0x01';
 
       // 4. Upload to IPFS
-      const { cid } = await uploadToIPFS(new Uint8Array(encrypted), 'report.pdf');
+      const { cid } = await uploadToIPFS(encryptedBytes, 'report.pdf');
 
       // 5. Create report on-chain
-      const signer = await getSigner();
-      const address = await signer.getAddress();
-
       const receipt = await createReport(
-        hashHex,           // reportId (SHA-256)
-        patient.address,   // patient
-        form.title,        // title
-        cid,               // ipfsCid
-        hashHex,           // sha256Hash
-        '0xdoctor-wrapped-key', // doctorWrappedKey placeholder
-        '0xpatient-wrapped-key'  // patientWrappedKey placeholder
+        hashHex,
+        patient.address,
+        form.title,
+        cid,
+        hashHex,
+        doctorWrappedKey,
+        patientWrappedKey
       );
 
       setTxHash(receipt.hash);
       setReportId(hashHex);
       setSha256Hash(hashHex);
+      setGeneratedPdfBytes(pdfBytes);
       setSuccess(true);
       setStep(1);
     } catch (e) {
@@ -116,13 +153,34 @@ export function ReportGenerator() {
         <h2 className="text-2xl font-bold mb-4">Report Created!</h2>
         <p className="text-gray-600 mb-4">Your medical report has been published on-chain.</p>
         <p className="font-mono text-sm mb-2">SHA-256: <code>{sha256Hash}</code></p>
-        <p className="font-mono text-sm mb-2">Tx Hash: <code>{txHash}</code></p>
-        <button
-          onClick={() => setSuccess(false)}
-          className="btn btn-primary"
-        >
-          Generate Another
-        </button>
+        <p className="font-mono text-sm mb-4">Tx Hash: <code>{txHash}</code></p>
+        <div className="flex justify-center gap-3">
+          {generatedPdfBytes && (
+            <button
+              onClick={() => {
+                const blob = new Blob([generatedPdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `medical-report-${(sha256Hash || 'report').slice(0, 10)}.pdf`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="btn btn-primary"
+            >
+              Download PDF
+            </button>
+          )}
+          <button
+            onClick={() => {
+              setSuccess(false);
+              setGeneratedPdfBytes(null);
+            }}
+            className="btn btn-secondary"
+          >
+            Generate Another
+          </button>
+        </div>
       </div>
     );
   }
@@ -151,28 +209,44 @@ export function ReportGenerator() {
           
           <div className="mb-3">
             <label className="label">Patient</label>
-            <select
-              onChange={(e) => setPatient({
-                ...patient,
-                address: e.target.value,
-                name: e.target.options[e.target.options.selectedIndex].text,
-              })}
-              className="input w-full mb-3"
-            >
-              <option value="" disabled>Select a patient...</option>
-              {/* Options would be populated from on-chain getAllPatients */}
-            </select>
+            {patientsLoading ? (
+              <p className="text-sm text-gray-500">Loading patients...</p>
+            ) : (
+              <select
+                value={patient?.address || ''}
+                onChange={(e) => {
+                  const selected = patients.find(p => p.address.toLowerCase() === e.target.value.toLowerCase());
+                  setPatient(selected || null);
+                }}
+                className="input w-full mb-3"
+              >
+                <option value="" disabled>Select a patient...</option>
+                {patients.map(p => (
+                  <option key={p.address} value={p.address}>
+                    {p.name} ({p.address.slice(0, 6)}…{p.address.slice(-4)}) {p.hasKey ? '— Key Ready' : '— Key Pending'}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
-          
+
           {patient && (
-            <div className="p-3 border rounded bg-red-50">
-              <p className="text-sm text-red-600">
-                {patient.address === '0x0000000000000000000000000000000000000000' ? 
-                  'Patient has not published a public key. Ask them to click "Publish Key" in their dashboard.' : 
-                  `Selected: ${patient.name}`}
+            <div className={`p-3 border rounded mb-3 ${patient.hasKey ? 'bg-green-50 border-green-200' : 'bg-yellow-50 border-yellow-200'}`}>
+              <p className={`text-sm ${patient.hasKey ? 'text-green-700' : 'text-yellow-700'}`}>
+                {patient.hasKey
+                  ? `Selected: ${patient.name} (${patient.address.slice(0, 6)}…${patient.address.slice(-4)}) — Key Published`
+                  : `Selected: ${patient.name} has not published a public key yet. Ask them to click "Publish Key" in their header.`}
               </p>
             </div>
           )}
+
+          <button
+            onClick={next}
+            disabled={!patient || !patient.hasKey}
+            className="btn btn-primary w-full"
+          >
+            Next
+          </button>
         </div>
       )}
 
@@ -249,12 +323,12 @@ export function ReportGenerator() {
               Previous
             </button>
             <button
-              onClick={next}
-              disabled={step >= 3 || loading}
+              onClick={handleGenerate}
+              disabled={!form.title || loading}
               className="btn btn-primary flex-1"
-              title="Next"
+              title="Generate Report"
             >
-              {loading ? 'Generating...' : step === 2 ? 'Next' : 'Generate'}
+              {loading ? 'Generating...' : 'Generate Report'}
             </button>
           </div>
         </div>
@@ -266,7 +340,7 @@ export function ReportGenerator() {
           <h3 className="font-medium mb-3">Generating Report</h3>
           <p className="text-gray-500">Please wait while your report is generated and uploaded...</p>
           <div className="progress progress-sm mt-3">
-            <div className="progress-bar" role="progressbar" style="width: 100%" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+            <div className="progress-bar" role="progressbar" style={{ width: '100%' }} aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
           </div>
         </div>
       )}

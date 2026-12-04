@@ -4,6 +4,7 @@
  * All hashing uses SHA-256 (never keccak256 for app-level hashing)
  */
 
+import { ethers } from 'ethers';
 import { p256 } from '@noble/curves/p256';
 import { sha256 } from '@noble/hashes/sha256';
 import { hkdf } from '@noble/hashes/hkdf';
@@ -40,17 +41,6 @@ export function sha256HexOfString(str) {
 export function sha256Raw(data) {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   return new Uint8Array(sha256(bytes));
-}
-
-/**
- * Compute SHA-256 hash of a string, return hex string
- * @param {string} str
- * @returns {string} 0x + 64 hex chars
- */
-export function sha256HexOfString(str) {
-  const bytes = new TextEncoder().encode(str);
-  const hash = sha256(bytes);
-  return '0x' + Buffer.from(hash).toString('hex');
 }
 
 // ============================================================================
