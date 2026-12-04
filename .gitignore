@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Hardhat
+cache/
+artifacts/
+typechain-types/
+coverage/
+
+# Environment files (never commit secrets)
+.env
+.env.local
+.env.*.local
+
+# Frontend deployed addresses (generated per deploy)
+frontend/src/utils/deployedAddresses.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing
+.nyc_output/

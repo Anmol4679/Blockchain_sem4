@@ -1,0 +1,29 @@
+{
+  "name": "patientchain",
+  "version": "1.0.0",
+  "description": "Pure-Web3 medical report dApp",
+  "private": true,
+  "scripts": {
+    "dev:chain": "npx hardhat node",
+    "deploy": "npx hardhat run scripts/deploy.js --network localhost",
+    "seed": "npx hardhat run scripts/seed.js --network localhost",
+    "fund": "npx hardhat run scripts/fundAccount.js --network localhost",
+    "diagnose": "npx hardhat run scripts/diagnose.js --network localhost",
+    "test": "npx hardhat test",
+    "e2e": "node scripts/e2e.js",
+    "dev:web": "cd frontend && npm run dev",
+    "build:web": "cd frontend && npm run build"
+  },
+  "devDependencies": {
+    "@noble/curves": "^1.4.0",
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.0.2",
+    "chai": "^4.4.1",
+    "dotenv": "^18.0.10",
+    "ethers": "^6.12.0",
+    "hardhat": "^2.22.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
