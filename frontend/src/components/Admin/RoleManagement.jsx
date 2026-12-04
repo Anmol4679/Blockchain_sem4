@@ -4,28 +4,38 @@ import { sha256HexOfString } from '../../utils/crypto';
 import '../../index.css';
 
 export function RoleManagement() {
-  const [adminAccount, setAdminAccount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showDoctorForm, setShowDoctorForm] = useState(false);
   const [showPatientForm, setShowPatientForm] = useState(false);
-  const [doctorSearch, setDoctorSearch] = useState('');
-  const [patientSearch, setPatientSearch] = useState('');
+  const [doctorAddr, setDoctorAddr] = useState('');
+  const [doctorName, setDoctorName] = useState('');
+  const [patientAddr, setPatientAddr] = useState('');
+  const [patientName, setPatientName] = useState('');
+  const [doctorCount, setDoctorCount] = useState(0);
+  const [patientCount, setPatientCount] = useState(0);
   const [deactivateTarget, setDeactivateTarget] = useState(null);
   const [publishTarget, setPublishTarget] = useState(null);
   const [accounts, setAccounts] = useState([]);
   const [roleFilter, setRoleFilter] = useState('all');
 
   useEffect(() => {
-    // Initialize with current admin account
-    // In full impl, this would track the connected wallet
-    setLoading(false);
+    loadAccounts();
   }, []);
 
   const loadAccounts = async () => {
     try {
-      const allDoctors = await getAllDoctors(0, 100);
-      const allPatients = await getAllPatients(0, 100);
-      setAccounts([...allDoctors.map(d => ({ ...d, type: 'doctor' })), ...allPatients.map(p => ({ ...p, type: 'patient' }))]);
+      const [allDoctors, allPatients, dCount, pCount] = await Promise.all([
+        getAllDoctors(0, 100),
+        getAllPatients(0, 100),
+        getDoctorCount(),
+        getPatientCount(),
+      ]);
+      setDoctorCount(Number(dCount));
+      setPatientCount(Number(pCount));
+      setAccounts([
+        ...allDoctors.map(d => ({ wallet: d.wallet, name: d.name, publicKey: d.publicKey, active: d.active, type: 'doctor' })),
+        ...allPatients.map(p => ({ wallet: p.wallet, name: p.name, publicKey: p.publicKey, active: p.active, type: 'patient' })),
+      ]);
     } catch (e) {
       console.warn('Failed to load accounts:', e);
       setAccounts([]);
@@ -36,9 +46,12 @@ export function RoleManagement() {
 
   const handleOnboardDoctor = async (address, name) => {
     try {
-      await onboardDoctor(address, name);
+      await onboardDoctor(address.trim(), name.trim());
       alert('Doctor onboarded successfully');
-      if (loadAccounts) loadAccounts();
+      setDoctorAddr('');
+      setDoctorName('');
+      setShowDoctorForm(false);
+      loadAccounts();
     } catch (e) {
       alert('Failed to onboard doctor: ' + (e.message || e));
     }
@@ -46,9 +59,12 @@ export function RoleManagement() {
 
   const handleOnboardPatient = async (address, name) => {
     try {
-      await onboardPatient(address, name);
+      await onboardPatient(address.trim(), name.trim());
       alert('Patient onboarded successfully');
-      if (loadAccounts) loadAccounts();
+      setPatientAddr('');
+      setPatientName('');
+      setShowPatientForm(false);
+      loadAccounts();
     } catch (e) {
       alert('Failed to onboard patient: ' + (e.message || e));
     }
@@ -58,17 +74,19 @@ export function RoleManagement() {
     try {
       await publishKey('0x04' + '00'.repeat(32)); // placeholder - in full impl, user signs
       alert('Key published successfully');
+      setPublishTarget(null);
     } catch (e) {
       alert('Failed to publish key: ' + (e.message || e));
     }
   };
 
   const handleDeactivate = async (address) => {
-    if (!confirm(`Are you sure you want to deactivate ${address.substring(0, 6)}…${address.substring(-4)}?`)) return;
+    if (!confirm(`Are you sure you want to deactivate ${address.substring(0, 6)}…${address.slice(-4)}?`)) return;
     try {
       await deactivateUser(address);
       alert('User deactivated successfully');
-      if (loadAccounts) loadAccounts();
+      setDeactivateTarget(null);
+      loadAccounts();
     } catch (e) {
       alert('Failed to deactivate user: ' + (e.message || e));
     }
@@ -78,17 +96,27 @@ export function RoleManagement() {
 
   return (
     <div className="max-w-3xl mx-auto">
-      <h2 className="text-2xl font-bold mb-6">Admin Role Management</h2>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-2xl font-bold">Admin Role Management</h2>
+        <div className="flex gap-2">
+          <button onClick={() => { setShowDoctorForm(true); setShowPatientForm(false); }} className="btn btn-primary text-sm px-3 py-1.5">
+            + Onboard Doctor
+          </button>
+          <button onClick={() => { setShowPatientForm(true); setShowDoctorForm(false); }} className="btn btn-secondary text-sm px-3 py-1.5">
+            + Onboard Patient
+          </button>
+        </div>
+      </div>
       
       {/* Summary Stats */}
       <div className="card mb-4 p-4">
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <div className="text-2xl font-bold">{doctorCount || 0}</div>
+            <div className="text-2xl font-bold">{doctorCount}</div>
             <div className="text-sm text-gray-500">Doctors</div>
           </div>
           <div>
-            <div className="text-2xl font-bold">{patientCount || 0}</div>
+            <div className="text-2xl font-bold">{patientCount}</div>
             <div className="text-sm text-gray-500">Patients</div>
           </div>
           <div>
@@ -105,9 +133,8 @@ export function RoleManagement() {
           <div className="mb-3">
             <label className="label">Doctor Address</label>
             <input
-              ref={(el) => { if (el) el.select(); }}
-              value={doctorSearch}
-              onChange={(e) => setDoctorSearch(e.target.value)}
+              value={doctorAddr}
+              onChange={(e) => setDoctorAddr(e.target.value)}
               className="input w-full mono"
               placeholder="0x..."
             />
@@ -115,16 +142,16 @@ export function RoleManagement() {
           <div className="mb-3">
             <label className="label">Doctor Name</label>
             <input
-              value={doctorSearch}
-              onChange={(e) => setDoctorSearch(e.target.value)}
+              value={doctorName}
+              onChange={(e) => setDoctorName(e.target.value)}
               className="input w-full"
               placeholder="Dr. Smith"
             />
           </div>
           <button
-            onClick={() => handleOnboardDoctor(doctorSearch.split(' ')[0], doctorSearch)}
+            onClick={() => handleOnboardDoctor(doctorAddr, doctorName)}
             className="btn btn-primary w-full mt-2"
-            disabled={!doctorSearch}
+            disabled={!doctorAddr || !doctorName}
           >
             Onboard Doctor
           </button>
@@ -139,9 +166,8 @@ export function RoleManagement() {
           <div className="mb-3">
             <label className="label">Patient Address</label>
             <input
-              ref={(el) => { if (el) el.select(); }}
-              value={patientSearch}
-              onChange={(e) => setPatientSearch(e.target.value)}
+              value={patientAddr}
+              onChange={(e) => setPatientAddr(e.target.value)}
               className="input w-full mono"
               placeholder="0x..."
             />
@@ -149,16 +175,16 @@ export function RoleManagement() {
           <div className="mb-3">
             <label className="label">Patient Name</label>
             <input
-              value={patientSearch}
-              onChange={(e) => setPatientSearch(e.target.value)}
+              value={patientName}
+              onChange={(e) => setPatientName(e.target.value)}
               className="input w-full"
               placeholder="Patient Smith"
             />
           </div>
           <button
-            onClick={() => handleOnboardPatient(patientSearch.split(' ')[0], patientSearch)}
+            onClick={() => handleOnboardPatient(patientAddr, patientName)}
             className="btn btn-primary w-full mt-2"
-            disabled={!patientSearch}
+            disabled={!patientAddr || !patientName}
           >
             Onboard Patient
           </button>

@@ -11,100 +11,102 @@ const BADGE_VARIANTS = {
   warning: 'bg-yellow-50 text-yellow-700 border-yellow-200',
 };
 
-export function WalletHeader({ onTopUp }) {
-  const [account, setAccount] = useState(null);
-  const [chainId, setChainId] = useState(null);
-  const [role, setRole] = useState('none');
+export function WalletHeader({ account: propAccount, role: propRole, chainId: propChainId, onConnect, onTopUp, children }) {
   const [balance, setBalance] = useState('0');
-  const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  const account = propAccount ?? getCurrentAccount();
+  const role = propRole ?? 'none';
+  const rawChainId = propChainId ?? getCurrentChainId();
+  const chainId = rawChainId !== null && rawChainId !== undefined ? Number(rawChainId) : null;
 
   useEffect(() => {
-    initWeb3();
-  }, []);
-
-  async function initWeb3() {
-    try {
-      const signer = await getSigner();
-      const address = await signer.getAddress();
-      setAccount(address);
-
-      const network = await getReadProvider().getNetwork();
-      setChainId(network.chainId);
-
-      // Auto-fund on local chain
-      await getSigner().getBalance(); // triggers maybeFundAccount
-
-      // Resolve role
-      const roleResult = await resolveRole(address);
-      setRole(roleResult);
-
-      // Get balance
-      const bal = await getSigner().getBalance();
-      setBalance(formatEther(bal));
-    } catch (e) {
-      console.debug('Web3 init incomplete:', e.message);
-    } finally {
-      setLoading(false);
+    let cancelled = false;
+    async function fetchBalance() {
+      if (!account) {
+        setBalance('0');
+        return;
+      }
+      try {
+        const bal = await getReadProvider().getBalance(account);
+        if (!cancelled) setBalance(Number(formatEther(bal)).toFixed(4));
+      } catch (e) {
+        console.debug('Balance fetch skipped:', e.message);
+      }
     }
-  }
+    fetchBalance();
+    return () => { cancelled = true; };
+  }, [account, chainId]);
 
-  function formatRoleBadge(role) {
-    const labels = { admin: 'Admin', doctor: 'Doctor', patient: 'Patient', none: 'Wallet' };
-    const cls = role === 'admin' ? BADGE_VARIANTS.primary : 
-                role === 'doctor' ? BADGE_VARIANTS.secondary :
-                role === 'patient' ? BADGE_VARIANTS.secondary : BADGE_VARIANTS.warning;
-    return `<span class="badge ${cls} mono">${labels[role]}</span>`;
+  function renderRoleBadge(r) {
+    const labels = { admin: 'Admin', doctor: 'Doctor', patient: 'Patient', none: 'Unregistered' };
+    const cls = r === 'admin' ? BADGE_VARIANTS.primary :
+                r === 'doctor' ? BADGE_VARIANTS.secondary :
+                r === 'patient' ? BADGE_VARIANTS.secondary : BADGE_VARIANTS.warning;
+    return <span className={`badge ${cls} mono`}>{labels[r] || r}</span>;
   }
-
-  if (loading) return <div className="text-sm text-gray-500">Initializing...</div>;
 
   return (
-    <div className="card mb-4 p-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-xl font-bold">PatientChain</span>
-          {account && (
-            <>
-              <span className="mono truncate max-w-xs" title={account}>
-                {account.substring(0, 6)}…{account.substring(-4)}
+    <div className="max-w-5xl mx-auto p-4">
+      <div className="card mb-4 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="text-xl font-bold">PatientChain</span>
+            {account ? (
+              <>
+                <span className="mono text-sm" title={account}>
+                  {account.substring(0, 6)}…{account.slice(-4)}
+                </span>
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(account);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  }}
+                  className="btn btn-secondary text-xs mono px-2 py-1"
+                  title="Copy address"
+                >
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+              </>
+            ) : (
+              onConnect && (
+                <button onClick={onConnect} className="btn btn-primary text-xs px-3 py-1">
+                  Connect Wallet
+                </button>
+              )
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-500">Chain:</span>
+            {chainId !== null ? (
+              <span className={`badge ${chainId === 31337 ? BADGE_VARIANTS.success : BADGE_VARIANTS.danger} mono`}>
+                {chainId === 31337 ? 'Hardhat Local' : `Chain ${chainId}`}
               </span>
+            ) : (
+              <span className="text-sm text-gray-500">Unknown</span>
+            )}
+
+            {account && renderRoleBadge(role)}
+
+            <span className="text-sm text-gray-500">Balance:</span>
+            <span className="mono text-sm">{balance} ETH</span>
+
+            {onTopUp && account && chainId === 31337 && (
               <button
-                onClick={() => navigator.clipboard.writeText(account)}
-                className="btn btn-secondary text-xs mono px-2 py-1"
-                title="Copy address"
+                onClick={onTopUp}
+                className="btn btn-danger text-xs px-2 py-1"
+                title="Top up 100 ETH"
               >
-                Copy
+                Top Up
               </button>
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-500">Chain:</span>
-          {chainId !== null ? (
-            <span className={`badge ${chainId === 31337 ? BADGE_VARIANTS.success : BADGE_VARIANTS.danger} mono`}>
-              {chainId === 31337 ? 'Hardhat Local' : `Chain ${chainId}`}
-            </span>
-          ) : (
-            <span className="text-sm text-gray-500">Unknown</span>
-          )}
-
-          {role !== 'none' && formatRoleBadge(role)}
-
-          <span className="text-sm text-gray-500">Balance:</span>
-          <span className="mono">{balance} ETH</span>
-
-          {onTopUp && chainId === 31337 && (
-            <button
-              onClick={onTopUp}
-              className="btn btn-danger text-xs px-2 py-1"
-              title="Top up 100 ETH"
-            >
-              Top Up
-            </button>
-          )}
+            )}
+          </div>
         </div>
       </div>
+
+      {children}
     </div>
   );
 }

@@ -20,7 +20,16 @@ import { hkdf } from '@noble/hashes/hkdf';
 export function sha256Hex(data) {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   const hash = sha256(bytes);
-  return '0x' + Buffer.from(hash).toString('hex');
+  return '0x' + Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Compute SHA-256 hash of a UTF-8 string, return as 0x-prefixed hex string (bytes32)
+ * @param {string} str
+ * @returns {string} 0x + 64 hex chars
+ */
+export function sha256HexOfString(str) {
+  return sha256Hex(new TextEncoder().encode(str));
 }
 
 /**
@@ -353,13 +362,4 @@ export async function generateReportPDF(params) {
 
   const pdfBytes = await pdfDoc.save();
   return new Uint8Array(pdfBytes);
-}
-
-// ============================================================================
-// Utility: Buffer polyfill for browser
-// ============================================================================
-
-// Ensure Buffer is available (for sha256Hex)
-if (typeof Buffer === 'undefined') {
-  globalThis.Buffer = require('buffer').Buffer;
 }

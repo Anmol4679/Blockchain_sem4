@@ -56,7 +56,7 @@ export function ReportList({ patientMode = true }) {
           // Use IndexedDB data
           window.open(`/api/ipfs/local-${cid.substring(6)}`, '_blank');
         } else {
-          window.open(`${process.env.VITE_IPFS_GATEWAY || 'https://gateway.pinata.cloud/ipfs/'}${cid}`, '_blank');
+          window.open(`${import.meta.env.VITE_IPFS_GATEWAY || 'https://gateway.pinata.cloud/ipfs/'}${cid}`, '_blank');
         }
         return true;
       } else {
@@ -93,7 +93,7 @@ export function ReportList({ patientMode = true }) {
                   <div className="text-right">
                     <button
                       onClick={() => window.open(
-                        `${process.env.VITE_IPFS_GATEWAY || 'https://gateway.pinata.cloud/ipfs/'}${reportId}`,
+                        `${import.meta.env.VITE_IPFS_GATEWAY || 'https://gateway.pinata.cloud/ipfs/'}${reportId}`,
                         '_blank'
                       )}
                       className="btn btn-secondary text-xs mono px-2 py-1"

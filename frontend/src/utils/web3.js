@@ -339,14 +339,14 @@ export function parseWeb3Error(error) {
 // Core Transaction Helper (used by ALL writes)
 // ============================================================================
 
-export async function sendTx(contractMethod, args) {
+export async function sendTx(contract, methodName, args) {
   return enqueueTransaction(async () => {
     // 1. Ensure MetaMask is connected
     const provider = getBrowserProvider();
     if (!provider) throw new Error('MetaMask not connected');
 
     // 2. Ensure correct network
-    await ensureNetwork(window.ethereum);
+    await ensureNetwork(getMetaMaskProvider() || window.ethereum);
 
     // 3. Get signer
     const currentSigner = await provider.getSigner();
@@ -356,8 +356,8 @@ export async function sendTx(contractMethod, args) {
     await maybeFundAccount(address);
 
     // 5. Connect contract with signer
-    const contractWithSigner = contractMethod.contract.connect(currentSigner);
-    const method = contractWithSigner[contractMethod.fragment.name];
+    const contractWithSigner = contract.connect(currentSigner);
+    const method = contractWithSigner[methodName];
 
     // 6. Static call simulation (decode revert BEFORE MetaMask opens)
     try {
@@ -511,42 +511,42 @@ export async function resolveRole(address) {
 
 export async function onboardDoctor(doctorAddress, name) {
   const contract = getAccessControlContract(getBrowserProvider());
-  return sendTx(contract.onboardDoctor, [doctorAddress, name]);
+  return sendTx(contract, 'onboardDoctor', [doctorAddress, name]);
 }
 
 export async function onboardPatient(patientAddress, name) {
   const contract = getAccessControlContract(getBrowserProvider());
-  return sendTx(contract.onboardPatient, [patientAddress, name]);
+  return sendTx(contract, 'onboardPatient', [patientAddress, name]);
 }
 
 export async function deactivateUser(userAddress) {
   const contract = getAccessControlContract(getBrowserProvider());
-  return sendTx(contract.deactivateUser, [userAddress]);
+  return sendTx(contract, 'deactivateUser', [userAddress]);
 }
 
 export async function publishKey(pubKey) {
   const contract = getAccessControlContract(getBrowserProvider());
-  return sendTx(contract.publishKey, [pubKey]);
+  return sendTx(contract, 'publishKey', [pubKey]);
 }
 
 export async function createReport(reportId, patient, title, ipfsCid, sha256Hash, doctorWrappedKey, patientWrappedKey) {
   const contract = getReportRegistryContract(getBrowserProvider());
-  return sendTx(contract.createReport, [reportId, patient, title, ipfsCid, sha256Hash, doctorWrappedKey, patientWrappedKey]);
+  return sendTx(contract, 'createReport', [reportId, patient, title, ipfsCid, sha256Hash, doctorWrappedKey, patientWrappedKey]);
 }
 
 export async function grantAccess(reportId, doctor, wrappedKey) {
   const contract = getReportRegistryContract(getBrowserProvider());
-  return sendTx(contract.grantAccess, [reportId, doctor, wrappedKey]);
+  return sendTx(contract, 'grantAccess', [reportId, doctor, wrappedKey]);
 }
 
 export async function revokeAccess(reportId, doctor) {
   const contract = getReportRegistryContract(getBrowserProvider());
-  return sendTx(contract.revokeAccess, [reportId, doctor]);
+  return sendTx(contract, 'revokeAccess', [reportId, doctor]);
 }
 
 export async function revokeReport(reportId) {
   const contract = getReportRegistryContract(getBrowserProvider());
-  return sendTx(contract.revokeReport, [reportId]);
+  return sendTx(contract, 'revokeReport', [reportId]);
 }
 
 // ============================================================================
@@ -577,6 +577,7 @@ export async function getPatientCount() {
   const contract = getAccessControlContract();
   return contract.getPatientCount();
 }
+
 export async function getReportForCaller(reportId, fromAddress) {
   const contract = getReportRegistryContract();
   // Call with explicit from address
