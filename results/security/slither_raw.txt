@@ -1,0 +1,17 @@
+'npx hardhat clean' running (wd: C:\Users\HP\Documents\research_paper)
+'npx hardhat clean --global' running (wd: C:\Users\HP\Documents\research_paper)
+Problem executing hardhat: ◇ injected env (0) from .env
+◇ injected env (0) from .env
+
+'npx hardhat compile --force' running (wd: C:\Users\HP\Documents\research_paper)
+INFO:Detectors:
+Detector: timestamp
+ReportRegistry.reportExists(bytes32) (contracts/ReportRegistry.sol#479-481) uses timestamp for comparisons
+	Dangerous comparisons:
+	- _reports[reportId].reportId != bytes32(0) (contracts/ReportRegistry.sol#480)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+INFO:Detectors:
+Detector: cyclomatic-complexity
+ReportRegistry.createReport(bytes32,address,string,string,bytes32,bytes,bytes) (contracts/ReportRegistry.sol#132-194) has a high cyclomatic complexity (12).
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#cyclomatic-complexity
+INFO:Slither:. analyzed (8 contracts with 102 detectors), 2 result(s) found

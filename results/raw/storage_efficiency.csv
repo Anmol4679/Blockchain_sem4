@@ -1,0 +1,6 @@
+size_mb,file_bytes,onchain_struct_bytes,onchain_wrapped_keys_bytes,onchain_index_bytes,onchain_total_bytes,tx_calldata_bytes,storage_reduction_pct,hybrid_measured_gas,hybrid_est_usd,est_full_onchain_gas,est_full_onchain_usd,assumed_gas_price_gwei,assumed_eth_usd,estimate_basis
+0.1,104858,204,250,170,624,708,99.404909,753567,45.2140,67992295,4079.54,20,3000,EVM constants: 20000 gas/32B SSTORE + 16 gas/calldata byte (ESTIMATE)
+1,1048576,204,250,170,624,708,99.940491,753567,45.2140,672911783,40374.71,20,3000,EVM constants: 20000 gas/32B SSTORE + 16 gas/calldata byte (ESTIMATE)
+5,5242880,204,250,170,624,708,99.988098,753567,45.2140,3361460647,201687.64,20,3000,EVM constants: 20000 gas/32B SSTORE + 16 gas/calldata byte (ESTIMATE)
+10,10485760,204,250,170,624,708,99.994049,753567,45.2140,6722146727,403328.80,20,3000,EVM constants: 20000 gas/32B SSTORE + 16 gas/calldata byte (ESTIMATE)
+50,52428800,204,250,170,624,708,99.998810,753567,45.2140,33607635367,2016458.12,20,3000,EVM constants: 20000 gas/32B SSTORE + 16 gas/calldata byte (ESTIMATE)

@@ -1,0 +1,7 @@
+contract,run_index,gas_used,creation_bytecode_bytes,runtime_bytecode_bytes,assumed_gas_price_gwei,assumed_eth_usd,est_cost_eth,est_cost_usd
+PatientChainAccessControl,1,1577373,7217,6915,20,3000,0.03154746,94.6424
+ReportRegistry,1,1609883,7397,7202,20,3000,0.03219766,96.5930
+PatientChainAccessControl,2,1577373,7217,6915,20,3000,0.03154746,94.6424
+ReportRegistry,2,1609883,7397,7202,20,3000,0.03219766,96.5930
+PatientChainAccessControl,3,1577373,7217,6915,20,3000,0.03154746,94.6424
+ReportRegistry,3,1609871,7397,7202,20,3000,0.03219742,96.5923

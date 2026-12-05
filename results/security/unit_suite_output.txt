@@ -1,0 +1,80 @@
+
+
+  PatientChain
+    PatientChainAccessControl - Role Onboarding & Deactivation
+      √ should onboard a doctor and emit DoctorOnboarded
+      √ should onboard a patient and emit PatientOnboarded
+      √ should reject onboarding with zero address
+      √ should reject onboarding with empty name
+      √ should reject duplicate onboarding
+      √ should reject non-admin onboarding
+      √ should publish key and emit KeyPublished
+      √ should reject key publish with wrong length
+      √ should reject key publish with wrong prefix
+      √ should reject key publish from non-onboarded user
+      √ should deactivate user and emit UserDeactivated
+      √ should reject deactivation of non-existent user
+      √ should reject deactivation of already inactive user
+      √ should return correct roleOf
+      √ should return paginated doctors and patients
+      √ should get doctor/patient counts
+    ReportRegistry - Report Creation
+      √ should create a report and emit ReportCreated
+      √ should reject report creation by non-doctor
+      √ should reject report creation for inactive patient
+      √ should reject report creation for patient without published key
+      √ should reject duplicate reportId
+      √ should reject duplicate sha256Hash
+      √ should reject invalid inputs (zero reportId, zero hash, empty title, empty CID, empty wrapped keys)
+      √ should authorize both issuing doctor and patient automatically
+    ReportRegistry - Grant Access
+      √ should allow patient to grant access to a doctor
+      √ should allow issuing doctor to grant access to another doctor
+      √ should reject grant by unauthorized caller
+      √ should reject grant to non-doctor
+      √ should reject grant to inactive doctor
+      √ should reject grant to doctor without published key
+      √ should reject duplicate grant
+      √ should reject grant for non-existent report
+      √ should reject grant for revoked report
+      √ should add report to doctor's sharedWith list
+    ReportRegistry - Revoke Access
+      √ should allow patient to revoke access
+      √ should allow issuing doctor to revoke access
+      √ should reject revoke by unauthorized caller
+      √ should reject revoke of patient (subject)
+      √ should reject revoke of issuing doctor
+      √ should remove from doctor's sharedWith list (swap-and-pop)
+      √ should allow re-grant after revoke without duplicate
+    ReportRegistry - Revoke Report
+      √ should allow issuing doctor to revoke report
+      √ should allow admin to revoke report
+      √ should reject revoke by non-issuing doctor
+      √ should reject revoke by patient
+      √ should reject revoke of already revoked report
+      √ should reject revoke of non-existent report
+    ReportRegistry - getReportForCaller
+      √ should revert for unauthorized caller
+      √ should return correct data for doctor
+      √ should return correct data for patient
+      √ should revert for non-existent report
+    ReportRegistry - verifyReport (Public)
+      √ should return valid verification for existing report
+      √ should return revoked=true after revokeReport
+      √ should return exists=false for unknown hash
+      √ should never revert
+    ReportRegistry - List Functions
+      √ should return reports by patient
+      √ should return reports by doctor (authored)
+      √ should return reports shared with doctor
+      √ should return access list for report
+      √ should support pagination
+    ReportRegistry - Event Args
+      √ ReportCreated event should have correct args
+      √ AccessGranted event should have correct args
+      √ AccessRevoked event should have correct args
+      √ ReportRevoked event should have correct args
+
+
+  64 passing (2s)
+

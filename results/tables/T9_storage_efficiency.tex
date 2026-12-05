@@ -1,0 +1,16 @@
+\begin{table}[htbp]
+\centering
+\caption{On-Chain Storage Efficiency (*Estimated baseline using 20,000 gas/32B SSTORE + 16 gas/byte at 20 gwei, \$3,000/ETH)}
+\label{tab:storage}
+\begin{tabular}{lrrrrrrr}
+\hline
+\textbf{File Size} & \textbf{File Bytes} & \textbf{On-Chain B} & \textbf{Reduction} & \textbf{Hybrid Gas} & \textbf{Est. Full On-Chain Gas*} & \textbf{Hybrid USD*} & \textbf{Est. On-Chain USD*} \\
+\hline
+0.1 MB & 104,858 & 624 & 99.4049\% & 753,567 & 67,992,295 & \$45.21 & \$4,079.54 \\
+1 MB & 1,048,576 & 624 & 99.9405\% & 753,567 & 672,911,783 & \$45.21 & \$40,374.71 \\
+5 MB & 5,242,880 & 624 & 99.9881\% & 753,567 & 3,361,460,647 & \$45.21 & \$201,687.64 \\
+10 MB & 10,485,760 & 624 & 99.9940\% & 753,567 & 6,722,146,727 & \$45.21 & \$403,328.80 \\
+50 MB & 52,428,800 & 624 & 99.9988\% & 753,567 & 33,607,635,367 & \$45.21 & \$2,016,458.12 \\
+\hline
+\end{tabular}
+\end{table}

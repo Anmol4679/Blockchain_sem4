@@ -1,0 +1,10 @@
+ID,Security Property / Analyzer,Status,Evidence
+SEC-1,Unauthorized record access,PASS,test/SecurityBench.test.js (SEC-1)
+SEC-2,Revoked user loses access,PASS,test/SecurityBench.test.js (SEC-2)
+SEC-3,Role-restricted functions,PASS,test/SecurityBench.test.js (SEC-3)
+SEC-4,Ciphertext bit-flip rejection,PASS,test/SecurityBench.test.js (SEC-4)
+SEC-5,Tampered file hash detection,PASS,test/SecurityBench.test.js (SEC-5)
+SEC-6,Replay / duplicate transactions,PASS,test/SecurityBench.test.js (SEC-6)
+SEC-7,Wrong key ECIES unwrap rejection,PASS,test/SecurityBench.test.js (SEC-7)
+SEC-8,Re-entrancy & access-modifier code review,PASS_WITH_FINDINGS,results/security/static_review.md
+SLITHER-1,Automated static analysis (Slither 0.11.6),PASS_WITH_INFO,results/security/slither_raw.txt

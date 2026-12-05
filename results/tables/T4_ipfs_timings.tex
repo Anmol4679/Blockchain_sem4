@@ -1,0 +1,21 @@
+\begin{table}[htbp]
+\centering
+\caption{Local Kubo (0.43.1) IPFS Add and Cat Latency (20 Runs, Fresh Random Bytes)}
+\label{tab:ipfs}
+\begin{tabular}{lrrrrrrr}
+\hline
+\textbf{Op} & \textbf{Size} & \textbf{Runs} & \textbf{Mean (ms)} & \textbf{Std (ms)} & \textbf{Median (ms)} & \textbf{p95 (ms)} & \textbf{Throughput (MB/s)} \\
+\hline
+add & 0.1 MB & 20 & 13.986 & 7.386 & 16.900 & 21.893 & 7.15 \\
+cat & 0.1 MB & 20 & 10.609 & 4.326 & 11.432 & 15.516 & 9.43 \\
+add & 1 MB & 20 & 18.759 & 7.840 & 14.986 & 32.653 & 53.31 \\
+cat & 1 MB & 20 & 17.338 & 4.918 & 16.832 & 25.130 & 57.68 \\
+add & 5 MB & 20 & 34.045 & 12.539 & 27.868 & 55.130 & 146.87 \\
+cat & 5 MB & 20 & 47.714 & 6.614 & 48.012 & 54.564 & 104.79 \\
+add & 10 MB & 20 & 58.911 & 17.262 & 53.143 & 93.088 & 169.75 \\
+cat & 10 MB & 20 & 76.757 & 9.781 & 77.667 & 93.909 & 130.28 \\
+add & 50 MB & 20 & 362.469 & 425.347 & 256.147 & 534.928 & 137.94 \\
+cat & 50 MB & 20 & 398.582 & 33.868 & 401.067 & 450.192 & 125.44 \\
+\hline
+\end{tabular}
+\end{table}

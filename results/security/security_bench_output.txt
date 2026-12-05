@@ -1,0 +1,14 @@
+
+
+  Security Verification Suite (Paper Step 4)
+    √ SEC-1: Unauthorized address cannot read or access a record
+    √ SEC-2: Revoked doctor loses access and contract reverts on read (79ms)
+    √ SEC-3: User without proper role cannot call restricted functions
+    √ SEC-4: One flipped byte in AES-256-GCM ciphertext is rejected
+    √ SEC-5: Modified file no longer matches the on-chain SHA-256 hash
+    √ SEC-6: Replayed or duplicate transaction behavior is blocked or idempotent as implemented
+    √ SEC-7: Wrong private key cannot unwrap the ECIES key
+
+
+  7 passing (1s)
+

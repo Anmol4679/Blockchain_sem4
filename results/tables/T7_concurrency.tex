@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Concurrent Hardhat JSON-RPC Transactions and Reads (10, 50, 100 Simultaneous Requests)}
+\label{tab:concurrency}
+\begin{tabular}{lrrrrrrr}
+\hline
+\textbf{Workload} & \textbf{Concurrency} & \textbf{Success} & \textbf{Rate} & \textbf{Wall (ms)} & \textbf{Throughput (ops/s)} & \textbf{Mean (ms)} & \textbf{p95 (ms)} \\
+\hline
+write\_createReport & 10 & 10 & 100.0\% & 104.95 & 95.28 & 102.58 & 103.39 \\
+read\_verifyReport & 10 & 10 & 100.0\% & 64.09 & 156.03 & 62.23 & 63.47 \\
+write\_createReport & 50 & 50 & 100.0\% & 346.38 & 144.35 & 334.35 & 342.62 \\
+read\_verifyReport & 50 & 50 & 100.0\% & 46.48 & 1075.81 & 34.47 & 44.58 \\
+write\_createReport & 100 & 100 & 100.0\% & 661.96 & 151.07 & 643.45 & 655.99 \\
+read\_verifyReport & 100 & 100 & 100.0\% & 94.22 & 1061.34 & 66.20 & 90.28 \\
+\hline
+\end{tabular}
+\end{table}

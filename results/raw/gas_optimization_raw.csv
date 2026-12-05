@@ -1,0 +1,37 @@
+variant,operation,run_index,gas_used,est_usd_20gwei_3000eth
+baseline_array_indexed,deploy (Registry),1,1609883,96.5930
+baseline_array_indexed,createReport (first),1,753567,45.2140
+baseline_array_indexed,createReport (steady),1,702279,42.1367
+baseline_array_indexed,createReport (steady),2,702255,42.1353
+baseline_array_indexed,createReport (steady),3,702267,42.1360
+baseline_array_indexed,createReport (first),2,753579,45.2147
+baseline_array_indexed,deploy (Registry),2,1609883,96.5930
+baseline_array_indexed,createReport (first),3,753579,45.2147
+baseline_array_indexed,deploy (Registry),3,1609883,96.5930
+baseline_array_indexed,grantAccess,1,241197,14.4718
+baseline_array_indexed,revokeAccess,1,69564,4.1738
+baseline_array_indexed,revokeReport,1,50173,3.0104
+baseline_array_indexed,grantAccess,2,241197,14.4718
+baseline_array_indexed,revokeAccess,2,69564,4.1738
+baseline_array_indexed,revokeReport,2,50173,3.0104
+baseline_array_indexed,grantAccess,3,241185,14.4711
+baseline_array_indexed,revokeAccess,3,69555,4.1733
+baseline_array_indexed,revokeReport,3,50161,3.0097
+optimized_event_indexed,deploy (Registry),1,1380118,82.8071
+optimized_event_indexed,createReport (first),1,621523,37.2914
+optimized_event_indexed,createReport (steady),1,621523,37.2914
+optimized_event_indexed,createReport (steady),2,621523,37.2914
+optimized_event_indexed,createReport (steady),3,621523,37.2914
+optimized_event_indexed,createReport (first),2,621523,37.2914
+optimized_event_indexed,deploy (Registry),2,1380118,82.8071
+optimized_event_indexed,createReport (first),3,621523,37.2914
+optimized_event_indexed,deploy (Registry),3,1380118,82.8071
+optimized_event_indexed,grantAccess,1,196524,11.7914
+optimized_event_indexed,revokeAccess,1,60120,3.6072
+optimized_event_indexed,revokeReport,1,50129,3.0077
+optimized_event_indexed,grantAccess,2,196524,11.7914
+optimized_event_indexed,revokeAccess,2,60120,3.6072
+optimized_event_indexed,revokeReport,2,50129,3.0077
+optimized_event_indexed,grantAccess,3,196524,11.7914
+optimized_event_indexed,revokeAccess,3,60120,3.6072
+optimized_event_indexed,revokeReport,3,50129,3.0077

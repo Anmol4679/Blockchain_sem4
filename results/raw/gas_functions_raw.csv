@@ -1,0 +1,37 @@
+contract,function_name,run_index,gas_used,tx_latency_ms,assumed_gas_price_gwei,assumed_eth_usd,est_cost_eth,est_cost_usd
+PatientChainAccessControl,onboardDoctor,1,166461,2.6026,20,3000,0.00332922,9.9877
+PatientChainAccessControl,onboardPatient,1,166283,1.4819,20,3000,0.00332566,9.9770
+PatientChainAccessControl,publishKey,1,119050,13.7491,20,3000,0.00238100,7.1430
+ReportRegistry,createReport (first),1,753579,12.3545,20,3000,0.01507158,45.2147
+ReportRegistry,createReport (steady),1,702279,9.3991,20,3000,0.01404558,42.1367
+ReportRegistry,grantAccess,1,241209,7.7383,20,3000,0.00482418,14.4725
+ReportRegistry,revokeAccess,1,69574,8.1285,20,3000,0.00139148,4.1744
+ReportRegistry,revokeReport,1,50173,5.9223,20,3000,0.00100346,3.0104
+PatientChainAccessControl,grantRole,1,50790,1.5801,20,3000,0.00101580,3.0474
+PatientChainAccessControl,revokeRole,1,29233,1.2649,20,3000,0.00058466,1.7540
+PatientChainAccessControl,renounceRole,1,24500,7.1135,20,3000,0.00049000,1.4700
+PatientChainAccessControl,deactivateUser,1,34070,1.5535,20,3000,0.00068140,2.0442
+PatientChainAccessControl,onboardDoctor,2,149361,1.3295,20,3000,0.00298722,8.9617
+PatientChainAccessControl,onboardPatient,2,149183,1.5127,20,3000,0.00298366,8.9510
+PatientChainAccessControl,publishKey,2,119050,8.0925,20,3000,0.00238100,7.1430
+ReportRegistry,createReport (first),2,753579,8.8308,20,3000,0.01507158,45.2147
+ReportRegistry,createReport (steady),2,702279,8.4228,20,3000,0.01404558,42.1367
+ReportRegistry,grantAccess,2,241209,7.1837,20,3000,0.00482418,14.4725
+ReportRegistry,revokeAccess,2,69574,8.1306,20,3000,0.00139148,4.1744
+ReportRegistry,revokeReport,2,50173,5.4658,20,3000,0.00100346,3.0104
+PatientChainAccessControl,grantRole,2,50790,1.0516,20,3000,0.00101580,3.0474
+PatientChainAccessControl,revokeRole,2,29233,0.9876,20,3000,0.00058466,1.7540
+PatientChainAccessControl,renounceRole,2,24500,5.7205,20,3000,0.00049000,1.4700
+PatientChainAccessControl,deactivateUser,2,34070,1.6572,20,3000,0.00068140,2.0442
+PatientChainAccessControl,onboardDoctor,3,149361,1.3544,20,3000,0.00298722,8.9617
+PatientChainAccessControl,onboardPatient,3,149183,1.1301,20,3000,0.00298366,8.9510
+PatientChainAccessControl,publishKey,3,119050,5.7516,20,3000,0.00238100,7.1430
+ReportRegistry,createReport (first),3,753555,7.3214,20,3000,0.01507110,45.2133
+ReportRegistry,createReport (steady),3,702279,8.1782,20,3000,0.01404558,42.1367
+ReportRegistry,grantAccess,3,241197,7.2776,20,3000,0.00482394,14.4718
+ReportRegistry,revokeAccess,3,69564,7.0624,20,3000,0.00139128,4.1738
+ReportRegistry,revokeReport,3,50161,4.8306,20,3000,0.00100322,3.0097
+PatientChainAccessControl,grantRole,3,50790,1.1936,20,3000,0.00101580,3.0474
+PatientChainAccessControl,revokeRole,3,29233,1.0574,20,3000,0.00058466,1.7540
+PatientChainAccessControl,renounceRole,3,24500,6.2102,20,3000,0.00049000,1.4700
+PatientChainAccessControl,deactivateUser,3,34070,1.0281,20,3000,0.00068140,2.0442

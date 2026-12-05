@@ -1,0 +1,5 @@
+System,Architecture,RBAC,IPFS,ECIES Keys,Revocation,Key Validation,Gas Reported,Security Tests
+Traditional Centralized EHR,Web2 SQL/NoSQL,No (Server ACL),No,No,Server-side,N/A (Central),N/A,N/A
+Naive On-Chain Baseline,OnChainBaseline.sol,No,No (On-chain),No,None,None,Yes (OOG >= 24 KB),Baseline only
+Reference Hybrid (AUDIT.md),Supabase + EVM,Partial (localStorage override),Yes (IPFS),JWK / localStorage,Owner-only file grant,None,Not reported,Contract-only
+PatientChain (Ours),Pure-Web3 EVM + Kubo,Yes (On-chain RBAC),Yes (Kubo + IDB),Yes (P-256 ECIES),Patient & Doctor (69.6k gas),Length + 0x04 prefix*,"Yes (T2, T6, T9)",7/7 Sec + 64/64 Unit + Slither

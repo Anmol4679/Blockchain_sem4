@@ -1,0 +1,25 @@
+\begin{table}[htbp]
+\centering
+\caption{Smart Contract Deployment and Per-Function Gas Consumption (Assumed: 20 gwei, \$3,000/ETH)}
+\label{tab:gas_fn}
+\begin{tabular}{lrrrrrr}
+\hline
+\textbf{Contract} & \textbf{Operation} & \textbf{Mean Gas} & \textbf{Std Gas} & \textbf{Est. ETH (20 gwei)} & \textbf{Est. USD (\$3000/ETH)} & \textbf{Notes} \\
+\hline
+PatientChainAccessControl & deploy (constructor) & 1577373 & 0.0 & 0.031547 & 94.64 & 6915 B runtime \\
+ReportRegistry & deploy (constructor) & 1609879 & 6.9 & 0.032198 & 96.59 & 7202 B runtime \\
+PatientChainAccessControl & onboardDoctor & 155061 & 9872.7 & 0.003101 & 9.30 & 3 runs \\
+PatientChainAccessControl & onboardPatient & 154883 & 9872.7 & 0.003098 & 9.29 & 3 runs \\
+PatientChainAccessControl & publishKey & 119050 & 0.0 & 0.002381 & 7.14 & 3 runs \\
+ReportRegistry & createReport (first) & 753571 & 13.9 & 0.015071 & 45.21 & 3 runs \\
+ReportRegistry & createReport (steady) & 702279 & 0.0 & 0.014046 & 42.14 & 3 runs \\
+ReportRegistry & grantAccess & 241205 & 6.9 & 0.004824 & 14.47 & 3 runs \\
+ReportRegistry & revokeAccess & 69571 & 5.8 & 0.001391 & 4.17 & 3 runs \\
+ReportRegistry & revokeReport & 50169 & 6.9 & 0.001003 & 3.01 & 3 runs \\
+PatientChainAccessControl & grantRole & 50790 & 0.0 & 0.001016 & 3.05 & 3 runs \\
+PatientChainAccessControl & revokeRole & 29233 & 0.0 & 0.000585 & 1.75 & 3 runs \\
+PatientChainAccessControl & renounceRole & 24500 & 0.0 & 0.000490 & 1.47 & 3 runs \\
+PatientChainAccessControl & deactivateUser & 34070 & 0.0 & 0.000681 & 2.04 & 3 runs \\
+\hline
+\end{tabular}
+\end{table}
