@@ -1,222 +1,237 @@
-# PatientChain: Pure-Web3 Medical Report dApp
+# PatientChain
 
-## Overview
-
-PatientChain is a decentralized application where **DOCTORS** generate tamper-proof medical reports, **PATIENTS** download and verify them, and access is granted/revoked on-chain — all flowing through MetaMask with zero errors during a live demo.
-
-The entire stack is pure Web3: no Supabase, no database, no email/password. Just MetaMask, IPFS, and on-chain smart contracts.
+A pure-Web3, zero-backend medical report management dApp where **Doctors** issue encrypted, tamper-proof PDF medical reports, **Patients** decrypt, verify, and manage access to their records, **Admins** govern on-chain roles, and **anyone** can publicly verify report authenticity without a wallet.
 
 ---
 
-## Stack
+## Table of Contents
 
-- **Hardhat** (local EVM, chainId 31337)
-- **Solidity ^0.8.20** + **OpenZeppelin v5**
-- **ethers v6**
-- **React 18** + **Vite** + **Tailwind CSS**
-- **MetaMask** + **IPFS** + **Web Crypto API**
-
----
-
-## Key Design Decisions
-
-| Decision | Detail |
-|---|---|
-| **SHA-256 EVERYWHERE** | Report fingerprints, fileId, key derivation (HKDF-SHA-256). Never keccak256 for app-level hashing. |
-| **Pure Web3** | No Supabase, no database, no email/password. MetaMask only. |
-| **IPFS** | Primary: local Kubo (`VITE_IPFS_API_URL`). Secondary: Pinata via JWT in gitignored `.env`. Fallback: IndexedDB with `local-` CID prefix + visible "OFFLINE DEMO STORAGE" badge. No Pinata secrets in client bundle. |
-| **Role rules enforced ON-CHAIN** | UI hiding is cosmetic only. Admin onboards doctors/patients, revokes roles. |
-| **Doctor** | ONLY role that can generate a report. |
-| **Patient** | Can download/verify reports and grant/revoke access. |
-| **Verify** | Public, no wallet needed. `verifyReport` never reverts, works for anyone. |
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [On-Chain Schema](#on-chain-schema)
+- [Cryptographic Algorithms](#cryptographic-algorithms)
+- [Storage Architecture (IPFS + Fallback)](#storage-architecture-ipfs--fallback)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Testing](#testing)
 
 ---
 
-## Completed Work
+## Features
 
-### Contracts
-
-| Contract | Key Features |
-|---|---|
-| `PatientChainAccessControl.sol` | AccessControl with `DOCTOR_ROLE`, `PATIENT_ROLE`. `UserProfile` struct with wallet/name/publicKey/active. `onboardDoctor`, `onboardPatient`, `deactivateUser`, `publishKey`. |
-| `ReportRegistry.sol` | Takes AccessControl address. `createReport`, `grantAccess`, `revokeAccess`, `revokeReport`, `getReportForCaller`, `verifyReport`. Paginated lists, custom errors, NatSpec, events on every state change. |
-
-**All 64 hardhat tests pass** covering: role onboarding/deactivation, every access revert, doctor-only report creation, duplicate hash/ID, patient without key blocked, grant to non-doctor reverts, revoke clears key and list, owner/subject cannot be revoked, re-grant without duplicates, unauthorized `getReportForCaller` reverts, `verifyReport` exist/revoked/unknown, event args, crypto round-trips.
-
-### Frontend Utilities
-
-| Utility | Description |
-|---|---|
-| `crypto.js` | SHA-256 hashing (synchronous, `@noble/hashes/sha256`), wallet-derived keypair (user signs `"PatientChain key derivation v1"` via MetaMask `personal_sign`), HKDF-SHA-256, AES-256-GCM encryption/decryption, ECIES-style key wrap/unwrap, PDF generation. |
-| `ipfs.js` | Primary: local Kubo. Secondary: Pinata via JWT in gitignored `.env`. Fallback: IndexedDB with `local-` CID prefix + visible "OFFLINE DEMO STORAGE" badge. No Pinata secrets in client bundle. |
-| `web3.js` | Bulletproof MetaMask layer: EIP-6963 provider discovery, `ensureNetwork` for chainId 31337, dual `JsonRpcProvider`/`BrowserProvider`, serialized tx queue (no nonce collisions), `estimateGas` + 20% buffer, `parseWeb3Error` with custom error decoding, `accountsChanged`/`chainChanged` listeners (no reload on account switch). |
-
-### Frontend Components
-
-| Component | Description |
-|---|---|
-| `WalletHeader.jsx` | Wallet address copy, chain badge (Hardhat Local = green), role badge, ETH balance, Top Up button (auto-fund on local chain). |
-| `ReportGenerator.jsx` | Doctor flow stepper: patient picker → form → PDF generation → SHA-256 hash → encrypt → IPFS upload → `createReport` tx. |
-| `ReportList.jsx` | Patient report list with mandatory "Integrity verified" SHA-256 check before download. |
-| `AccessManager.jsx` | Grant/revoke access to doctors, list grantees, swap-and-pop removal from doctor's list, pending/confirmed state. Patient/subject/issuing doctor cannot be revoked. |
-| `ReportVerifier.jsx` | Public verification (no wallet needed): drag-drop PDF or paste hash → `verifyReport` → Authentic/Revoked/Not Found badge. Works with no wallet. |
-| `RoleManagement.jsx` | Admin role management: onboarding/deactivation, paginated on-chain lists, key publication. |
-
-### Scripts
-
-| Script | Description |
-|---|---|
-| `deploy.js` | Deploys contracts, writes addresses/ABIs to `frontend/src/utils/deployedAddresses.json`. |
-| `seed.js` | Onboards demo doctor+patient on local chain. |
-| `diagnose.js` | Prints chain, balances, code, roles. |
-| `e2e.js` | Full headless flow with real signers. |
-
-### Build Status
-
-| Check | Status |
-|---|---|
-| **64 hardhat tests passing** | ✅ |
-| **Frontend production build** (`npm run build`) | ✅ Succeeds |
-| **Dev mode** (`npm run dev`) | ✅ Starts at http://localhost:5173 |
-| **Zero "supabase"** in frontend source | ✅ Confirmed via grep |
-| **Zero "keccak"** in app code | ✅ Only in `crypto.js` doc comment explaining what was avoided |
+- **Pure-Web3 Authentication & Role Routing**: No traditional database, backend server, or email/password login. MetaMask (`EIP-6963`) connects directly to smart contracts on Hardhat Localhost (`chainId 31337`), automatically routing users to **Admin**, **Doctor**, **Patient**, or **Public Verifier** views based on on-chain roles.
+- **Admin Role Management (`RoleManagement`)**:
+  - Onboard Doctors and Patients (`onboardDoctor`, `onboardPatient`).
+  - Deactivate users (`deactivateUser`), revoking their on-chain roles and hiding them from active admin lists and counts.
+  - Monitor real-time key publication status (`Key Published` / `Key Pending`).
+- **Self-Service Encryption Key Publishing (`WalletHeader`)**:
+  - Doctors and Patients deterministically derive a P-256 keypair from a MetaMask `personal_sign` signature and publish their 65-byte uncompressed public key on-chain (`publishKey`).
+- **Doctor Report Generation (`ReportGenerator`)**:
+  - Guided stepper: select an onboarded patient with a published key → fill clinical details (title, diagnosis, medications, notes, follow-up date) → generate a formatted PDF (`pdf-lib`) → compute SHA-256 → encrypt with AES-256-GCM → wrap keys for both Doctor and Patient → upload to IPFS → record metadata on-chain (`createReport`).
+  - Instant **Download PDF** on completion.
+- **Patient Medical History for Doctors (`PatientMedicalHistory`)**:
+  - Selecting a patient displays their chronological on-chain medical history.
+  - Reports authored by or shared with the calling doctor can be decrypted, SHA-256 verified, and downloaded directly. Reports from other doctors without granted access display metadata with an `Access Not Granted` badge.
+- **Patient Report Vault (`ReportList`)**:
+  - Lists all reports issued to the connected patient.
+  - Clicking **Verify & Download PDF** fetches the encrypted payload, unwraps the AES key with the patient's wallet-derived private key, decrypts the PDF, verifies its SHA-256 hash matches the on-chain record, and downloads the file.
+- **Public Verification (`ReportVerifier`)**:
+  - Requires **no wallet**. Anyone can paste a SHA-256 hash or upload a `.pdf` file to verify whether a report is **Authentic**, **Revoked**, or **Not Found** against `ReportRegistry.verifyReport`.
 
 ---
 
-## How to Run
+## Tech Stack
 
-### Backend (Hardhat)
+| Layer | Technology |
+|---|---|
+| **Blockchain / Local EVM** | Hardhat `^2.22.0` (Chain ID `31337`) |
+| **Smart Contracts** | Solidity `^0.8.20`, OpenZeppelin Contracts `^5.0.2` (`AccessControl`) |
+| **Web3 Client** | `ethers` `^6.12.0` (EIP-6963 discovery, serialized tx queue, `staticCall` preflight, +20% gas buffer) |
+| **Frontend** | React `^18.2.0`, Vite `^5.1.0`, Tailwind CSS `^3.4.1` |
+| **Cryptography** | `@noble/curves` `^1.4.0` (P-256 ECDH), `@noble/hashes` (SHA-256, HKDF-SHA-256), Web Crypto API (AES-256-GCM) |
+| **PDF Generation** | `pdf-lib` `^1.17.1` |
+| **Decentralized Storage** | Local Kubo IPFS (`http://127.0.0.1:5001`), Pinata (`VITE_PINATA_JWT`), Browser IndexedDB fallback |
+| **Testing** | Hardhat Toolbox `^5.0.0`, Chai `^4.4.1`, Vitest `^1.3.0` |
 
-```bash
-# Start local blockchain
-npx hardhat node
+---
 
-# Deploy contracts
-npm run deploy
+## On-Chain Schema
 
-# Onboard demo doctor + patient
-npm run seed
+### 1. `PatientChainAccessControl.sol`
 
-# Check chain state
-npm run diagnose
+Inherits OpenZeppelin `AccessControl` with roles `DEFAULT_ADMIN_ROLE`, `DOCTOR_ROLE`, and `PATIENT_ROLE`.
+
+```solidity
+struct UserProfile {
+    address wallet;     // User's Ethereum address
+    string  name;       // Display name (e.g., "Dr. Anmol")
+    bytes   publicKey;  // 65-byte uncompressed P-256 public key (0x04 || x || y)
+    bool    active;     // True while onboarded; false after deactivateUser()
+}
 ```
 
-### Frontend
+| State Variable | Type | Purpose |
+|---|---|---|
+| `_profiles` | `mapping(address => UserProfile)` | Stores each user's profile and P-256 public key |
+| `_allDoctors` | `address[]` | Paginated registry of onboarded doctor addresses |
+| `_allPatients` | `address[]` | Paginated registry of onboarded patient addresses |
 
-```bash
-# Start dev server (http://localhost:5173)
-npm run dev
+---
 
-# Build for production
-npm run build
+### 2. `ReportRegistry.sol`
+
+Stores tamper-proof report metadata, per-recipient wrapped keys, and lookup indexes. Zero plaintext medical data or PII is stored on-chain.
+
+```solidity
+struct Report {
+    bytes32 reportId;    // Unique ID (SHA-256 of final PDF bytes)
+    bytes32 sha256Hash;  // SHA-256 digest used for public verification
+    address doctor;      // Issuing doctor address
+    address patient;     // Subject patient address
+    string  title;       // Report title
+    string  ipfsCid;     // IPFS CID (or local- CID) of encrypted PDF
+    uint256 issuedAt;    // Block timestamp when created
+    bool    revoked;     // True if revoked by issuing doctor or admin
+}
 ```
 
-### Demo Flow
+| State Variable | Type | Purpose |
+|---|---|---|
+| `_reports` | `mapping(bytes32 => Report)` | Primary report metadata by `reportId` |
+| `_wrappedKeys` | `mapping(bytes32 => mapping(address => bytes))` | Per-recipient ECIES-wrapped AES-256 key (`ephemeralPubKey(65) \|\| iv(12) \|\| wrappedKey`) |
+| `_authorizedDoctors` | `mapping(bytes32 => address[])` | Authorized addresses for a report |
+| `_reportsByPatient` | `mapping(address => bytes32[])` | All `reportId`s belonging to a patient |
+| `_reportsByDoctor` | `mapping(address => bytes32[])` | All `reportId`s authored by a doctor |
+| `_reportsSharedWith` | `mapping(address => bytes32[])` | All `reportId`s shared with a grantee doctor |
+| `_hashToReportId` | `mapping(bytes32 => bytes32)` | Maps `sha256Hash` → `reportId` for `verifyReport()` |
+| `_reportIdUsed` / `_hashUsed` | `mapping(bytes32 => bool)` | Prevents duplicate report IDs and duplicate content hashes |
 
-1. **Connect MetaMask** with chainId 31337 (Hardhat Localhost)
-2. **As admin**: onboard doctors/patients via `RoleManagement`
-3. **As doctor**: generate report via `ReportGenerator` (patient picker → form → PDF → hash → encrypt → IPFS → tx)
-4. **As patient**: view reports in `ReportList`, download with "Integrity verified" badge
-5. **Grant/revoke access** via `AccessManager` (patient/subject/issuing doctor cannot be revoked)
-6. **Verify reports publicly** via `ReportVerifier` (no wallet needed)
-7. **Doctor revokes access** → `verifyReport` shows Revoked badge
+---
+
+## Cryptographic Algorithms
+
+All application-level hashing uses **SHA-256** (never `keccak256`).
+
+### 1. Deterministic Wallet-Derived Keypair (P-256)
+Users never manage separate encryption seed phrases—their P-256 keypair is deterministically derived from MetaMask:
+1. User signs a fixed domain message (`"PatientChain key derivation v1"`) via `personal_sign`.
+2. `HKDF-SHA-256(salt = 0x00*32, ikm = signatureBytes, info = "PatientChain P-256 key v1", len = 32)` derives a 32-byte scalar.
+3. `p256.utils.normPrivateKeyToScalar` clamps the scalar to a valid P-256 private key.
+4. `p256.getPublicKey(privateKey, false)` produces the 65-byte uncompressed public key (`0x04 || x || y`), published on-chain via `publishKey()`.
+
+### 2. Document Encryption (AES-256-GCM)
+1. Generate a PDF document in-memory via `pdf-lib`.
+2. Compute `sha256Hash = SHA-256(pdfBytes)` (used as both `reportId` and integrity fingerprint).
+3. Generate a random 256-bit AES-GCM key (`K_doc`) and a random 12-byte IV.
+4. Encrypt: `payload = iv (12 bytes) || AES-256-GCM(K_doc, iv, pdfBytes)`.
+5. Upload `payload` to IPFS and store the resulting `ipfsCid` on-chain.
+
+### 3. ECIES-Style Key Wrapping (`wrapKey` / `unwrapKey`)
+Each authorized recipient (issuing Doctor, Patient, and any Doctor granted access) receives an independent wrapped copy of `K_doc`:
+1. Generate an ephemeral P-256 keypair `(ephPriv, ephPub)`.
+2. Compute ECDH shared secret: `S = p256.getSharedSecret(ephPriv, recipientPubKey)`.
+3. Derive a 256-bit wrapping key: `K_wrap = HKDF-SHA-256(salt = 0x00*32, ikm = S, info = "PatientChain-wrap-v1", len = 32)`.
+4. Encrypt `K_doc` with AES-256-GCM using `K_wrap` and a random 12-byte `wrapIv`.
+5. Store `ephPub (65 bytes) || wrapIv (12 bytes) || wrappedKey` on-chain in `_wrappedKeys[reportId][recipient]`.
+
+### 4. Decryption & Integrity Verification
+1. Caller fetches `(ipfsCid, wrappedKey, sha256Hash)` via `getReportForCaller(reportId)`.
+2. Downloads `payload` from IPFS/IndexedDB.
+3. Re-derives `privateKey` from MetaMask signature, runs ECDH + HKDF-SHA-256 to unwrap `K_doc`, and decrypts `payload` to `pdfBytes`.
+4. Computes `SHA-256(pdfBytes)` and verifies it strictly equals `sha256Hash` on-chain before saving the PDF.
+
+---
+
+## Storage Architecture (IPFS + Fallback)
+
+`frontend/src/utils/ipfs.js` uses a 3-tier upload/download strategy with zero secrets bundled in client code:
+
+1. **Local Kubo Node (Primary)**: `POST http://127.0.0.1:5001/api/v0/add` (configurable via `VITE_IPFS_API_URL`).
+2. **Pinata Cloud (Secondary)**: `POST https://api.pinata.cloud/pinning/pinFileToIPFS` if `VITE_PINATA_JWT` is set in `frontend/.env`.
+3. **Browser IndexedDB (Fallback)**: Stores encrypted bytes locally in `PatientChainDB` (`patientchain-ipfs` object store) with a deterministic `local-<sha256>` CID for offline/local demos.
 
 ---
 
 ## Project Structure
 
-```
-PatientChain/
-├── contracts/              # Solidity source files
-├── hardhat.config.js       # Hardhat configuration
-├── scripts/                # Deployment & utility scripts
-├── test/                   # 64 hardhat test scenarios
-├── frontend/               # React + Vite + Tailwind app
-│   ├── src/
-│   │   ├── components/     # All UI components
-│   │   ├── utils/          # crypto.js, ipfs.js, web3.js
-│   │   ├── App.jsx         # Role-driven routing
-│   │   ├── main.jsx        # Entry point
-│   │   └── index.css       # Tailwind base styles
-│   ├── package.json
-│   ├── vite.config.js
-│   └── tailwind.config.js
-├── PROJECT_SUMMARY.md      # Detailed architecture documentation
-└── README.md               # This file
+```text
+├── contracts/
+│   ├── PatientChainAccessControl.sol   # Role & public key registry
+│   └── ReportRegistry.sol              # Encrypted report & access registry
+├── scripts/
+│   ├── deploy.js                       # Deploys contracts & writes ABIs/addresses to frontend
+│   ├── seed.js                         # Onboards demo doctor & patient
+│   ├── diagnose.js                     # Prints chain state, balances, and roles
+│   └── e2e.js                          # End-to-end headless flow
+├── test/
+│   └── PatientChain.test.js            # 64 Hardhat unit & integration tests
+└── frontend/
+    └── src/
+        ├── App.jsx                     # Role-based routing & ErrorBoundary
+        ├── index.css                   # Monochrome black-and-white Tailwind styling
+        ├── components/
+        │   ├── WalletHeader.jsx        # Wallet info, balance, role badge, Publish Key
+        │   ├── Admin/RoleManagement.jsx
+        │   ├── Doctor/
+        │   │   ├── ReportGenerator.jsx
+        │   │   └── PatientMedicalHistory.jsx
+        │   ├── Public/ReportVerifier.jsx
+        │   └── Shared/
+        │       ├── ReportList.jsx
+        │       └── AccessManager.jsx
+        └── utils/
+            ├── web3.js                 # MetaMask, EIP-6963, tx queue, contract wrappers
+            ├── crypto.js               # SHA-256, P-256 key derivation, AES-GCM, PDF gen
+            └── ipfs.js                 # Kubo / Pinata / IndexedDB storage
 ```
 
 ---
 
-## Technical Deep Cuts
+## Getting Started
 
-### Crypto: Wallet-Derived Keypair
+### 1. Install Dependencies
 
-1. User signs `"PatientChain key derivation v1"` via MetaMask (`personal_sign`)
-2. HKDF-SHA-256(signature) → 32-byte scalar
-3. Scalar → P-256 private key via `@noble/curves`
-4. Public key → 65-byte uncompressed point (`0x04` || x || y)
-5. Derived keys never stored in localStorage — only in memory during the session
-
-### IPFS Flow
-
-```
-Data → uploadToIPFS() → Try Kubo → Try Pinata → Fallback: generateLocalCID() + IndexedDB
-                              ↓                      ↓                      ↓
-                        {cid, source:'kubo'}   {cid, source:'pinata'}  {cid, source:'local'}
-                                              ↓
-                                    "local-" CID prefix + "OFFLINE DEMO STORAGE" badge
+```bash
+npm install
+cd frontend && npm install && cd ..
 ```
 
-### Web3: Bulletproof MetaMask Layer
+### 2. Start Local Blockchain & Deploy Contracts
 
-- **Provider discovery**: EIP-6963 (`io.metamask`) → `window.ethereum.providers` → legacy `window.ethereum`
-- **Network management**: `ensureNetwork()` uses `wallet_switchEthereumChain 0x7a69`; on code 4902 uses `wallet_addEthereumChain`
-- **Tx queue**: Serialized queue, no parallel sends, no nonce collisions, buttons disabled while pending
-- **StaticCall simulation**: Decode reverts *before* MetaMask popup opens
-- **Gas estimation**: `estimateGas` + 20% buffer; fallback to 500k if estimation fails
-- **Error parsing**: `parseWeb3Error` decodes custom errors (e.g., `OnlyAdmin()`, `ReportAlreadyExists()`), handles MetaMask rejection (4001), nonce errors, network errors
-- **Auto-fund**: Local chain auto-funds accounts below 1 ETH threshold via `hardhat_setBalance`
-- **No reload on account/chain switch**: `accountsChanged`/`chainChanged` handlers update state reactively
+```bash
+# Terminal 1: Start local Hardhat EVM (http://127.0.0.1:8545, chainId 31337)
+npx hardhat node
 
----
+# Terminal 2: Deploy contracts and seed demo accounts
+npm run deploy
+npm run seed
+```
 
-## Resolved Issues
+### 3. (Optional) Configure Pinata IPFS
 
-| File | Issue | Fix |
-|---|---|---|
-| `ReportVerifier.jsx` | Template literal closing brace, `await` in non-async context, `useEnvironment` → `import.meta.env` | Fixed |
-| `ReportGenerator.jsx` | Incorrect textarea closing tags (`</textarea>` → self-closing) | Fixed |
-| `WalletHeader.jsx` | CSS import path resolution (`./index.css` → `../index.css` for subdirectory components) | Fixed |
-| Subdirectory components | Utility import paths (`../utils/` → `../../utils/`) | Fixed |
-| `ipfs.js` | `generateLocalCID` function made `async` | Fixed |
+Create `frontend/.env` (gitignored):
 
----
+```env
+VITE_PINATA_JWT=your_pinata_jwt_here
+VITE_IPFS_GATEWAY=https://gateway.pinata.cloud/ipfs/
+```
 
-## Contract Interfaces (Summary)
+### 4. Start Frontend
 
-### PatientChainAccessControl.sol
+```bash
+npm run dev:web
+```
 
-- `roleOf(address)` → returns role string
-- `onboardDoctor(address, string name)`
-- `onboardPatient(address, string name)`
-- `deactivateUser(address)`
-- `publishKey(bytes)`
-- `getUser(address)` → `(wallet, name, publicKey, active)`
-- `getAllDoctors(uint256, uint256)` / `getAllPatients(uint256, uint256)`
-
-### ReportRegistry.sol
-
-- `createReport(bytes32 reportId, address patient, string title, string ipfsCid, bytes32 sha256Hash, bytes doctorWrappedKey, bytes patientWrappedKey)`
-- `grantAccess(bytes32 reportId, address doctor, bytes wrappedKey)`
-- `revokeAccess(bytes32 reportId, address doctor)`
-- `revokeReport(bytes32 reportId)`
-- `verifyReport(bytes32 sha256Hash)` → `(bool exists, bool revoked, address doctor, address patient, string title, uint256 issuedAt)` — **never reverts, public**
-- `getReportForCaller(bytes32 reportId)` → view, requires authorization
-- `getReportsByPatient(address, uint256, uint256)` / `getReportsByDoctor(address, uint256, uint256)` / `getReportsSharedWith(address, uint256, uint256)`
-- `getAccessList(bytes32 reportId)` → `address[]`
+Open `http://localhost:5173` and connect MetaMask to **Hardhat Localhost** (`http://127.0.0.1:8545`, Chain ID `31337`).
 
 ---
 
-## Credits
+## Testing
 
-Built with ❤️ using Hardhat, Solidity, OpenZeppelin, React, Vite, Tailwind, MetaMask, IPFS, and Web Crypto API.
+```bash
+# Smart contract test suite (64 tests)
+npm test
+
+# Production frontend build
+npm run build:web
+```
