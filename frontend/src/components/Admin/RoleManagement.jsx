@@ -24,18 +24,19 @@ export function RoleManagement() {
 
   const loadAccounts = async () => {
     try {
-      const [allDoctors, allPatients, dCount, pCount] = await Promise.all([
+      const [allDoctors, allPatients] = await Promise.all([
         getAllDoctors(0, 100),
         getAllPatients(0, 100),
-        getDoctorCount(),
-        getPatientCount(),
       ]);
-      setDoctorCount(Number(dCount));
-      setPatientCount(Number(pCount));
-      setAccounts([
-        ...allDoctors.map(d => ({ wallet: d.wallet, name: d.name, publicKey: d.publicKey, active: d.active, type: 'doctor' })),
-        ...allPatients.map(p => ({ wallet: p.wallet, name: p.name, publicKey: p.publicKey, active: p.active, type: 'patient' })),
-      ]);
+      const activeDoctors = allDoctors
+        .filter(d => d.active)
+        .map(d => ({ wallet: d.wallet, name: d.name, publicKey: d.publicKey, active: d.active, type: 'doctor' }));
+      const activePatients = allPatients
+        .filter(p => p.active)
+        .map(p => ({ wallet: p.wallet, name: p.name, publicKey: p.publicKey, active: p.active, type: 'patient' }));
+      setDoctorCount(activeDoctors.length);
+      setPatientCount(activePatients.length);
+      setAccounts([...activeDoctors, ...activePatients]);
     } catch (e) {
       console.warn('Failed to load accounts:', e);
       setAccounts([]);
