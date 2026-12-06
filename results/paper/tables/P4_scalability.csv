@@ -1,0 +1,11 @@
+Dimension,Count,Write Gas (create/grant),Bounded Op Gas (pag50/revFirst),Linear Scan Gas (full/revLast),Read Latency (ms)
+Patient Reports (N),10,702279,51427,51427,1.2220
+Patient Reports (N),50,702279,157648,157648,1.4564
+Patient Reports (N),100,702279,157711,290459,1.8617
+Patient Reports (N),250,702279,157711,689128,1.5965
+Patient Reports (N),500,702255,157711,1354368,2.2345
+Authorized Grantees (K),1,241209,69574,69574,0.4617
+Authorized Grantees (K),10,264780,73414,87221,0.3759
+Authorized Grantees (K),25,304065,73414,116633,0.7752
+Authorized Grantees (K),50,369540,73414,168666,1.0144
+Authorized Grantees (K),100,500490,73414,291216,1.2878

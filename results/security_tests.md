@@ -14,7 +14,7 @@ Executed via `npx hardhat test test/SecurityBench.test.js` (`7 passing (1s)`) al
 | **SEC-6** | Replayed / duplicate transaction behavior | Duplicate `reportId` reverted with `ReportAlreadyExists`; new `reportId` with duplicate `sha256Hash` reverted with `HashAlreadyExists`; duplicate `grantAccess` reverted with `DuplicateGrant`; duplicate `onboardDoctor` reverted with `UserAlreadyExists`; double `revokeReport` reverted with `ReportRevokedError`. **Note:** double `revokeAccess` returns cleanly as an idempotent no-op (`ReportRegistry.sol:282`). | **PASS** |
 | **SEC-7** | Wrong private key cannot unwrap ECIES key | Calling `unwrapKey(wrappedForPatient, attackerPrivateKey)` threw an AES-GCM authentication error because ECDH shared secrets mismatch. | **PASS** |
 | **SEC-8** | Re-entrancy & access-modifier manual review | Zero ETH handling or untrusted external calls; 5 design observations documented in `results/security/static_review.md`. | **PASS_WITH_FINDINGS** |
-| **SLITHER-1** | Automated Slither `0.11.6` static scan | `8` contracts, `102` detectors: `0` High/Medium findings; `2` Informational findings (`timestamp` false positive on `reportExists`; `cyclomatic-complexity=12` on `createReport`). | **PASS_WITH_INFO** |
+| **SLITHER-1** | Automated Slither `0.11.6` static scan | `9` compiled contracts (`PatientChainAccessControl`, `ReportRegistry`, eval `OnChainBaseline` & `ReportRegistryEventIndexed`, plus 5 OpenZeppelin 5.6.1 contracts `AccessControl`/`IAccessControl`/`Context`/`ERC165`/`IERC165`), `102` detectors: `0` High/Medium/Low findings; `2` Info on core `ReportRegistry.sol` (`timestamp` false positive on `reportExists`; `cyclomatic-complexity=12` on `createReport`), `8` Info unfiltered | **PASS_WITH_INFO** |
 
 ---
 

@@ -1,0 +1,21 @@
+\begin{table}[htbp]
+\centering
+\caption{Threat Model Mitigation, Security Test Suite, and Slither Static Analysis Summary}
+\label{tab:paper_security}
+\begin{tabular}{lrrrr}
+\hline
+\textbf{Threat / Security Property} & \textbf{Verification ID} & \textbf{Mechanism / Control} & \textbf{Observed Result} & \textbf{Status} \\
+\hline
+Confidentiality (IPFS/Wrong Key) & SEC-7 & AES-256-GCM payload + P-256 ECIES key wrap & Wrong-key unwrapKey threw auth tag error & PASS \\
+Ciphertext Integrity (Tamper) & SEC-4 & AES-256-GCM 128-bit auth tag & 1-bit flip at byte 20 rejected on decrypt & PASS \\
+Plaintext Integrity (Alteration) & SEC-5 & On-chain SHA-256 digest + verifyReport & 1-byte PDF change returns exists=false & PASS \\
+Unauthorized Record Access & SEC-1 & \_authorizedDoctors check in getReportForCaller & Attacker \& ungranted doctor revert (NotAuthorizedCaller) & PASS \\
+Revocation \& Deactivation & SEC-2 & revokeAccess swap-and-pop + delete \_wrappedKeys; deactivateUser & Revoked/deactivated calls revert immediately & PASS \\
+Role Governance (RBAC) & SEC-3 & OpenZeppelin AccessControl + active profile gates & Non-role callers revert across 5 restricted methods & PASS \\
+Replay / Duplicate Prevention & SEC-6 & \_reportIdUsed, \_hashUsed, DuplicateGrant guards & Duplicate ID/hash/grant/onboard/revoke revert & PASS \\
+Manual Re-Entrancy Audit & SEC-8 & No payable/ETH transfers or external untrusted calls & Zero re-entrancy surface; 5 design notes logged & PASS\_WITH\_FINDINGS \\
+Static Analysis (Slither 0.11.6) & SLITHER-1 & 102 detectors across 9 contracts (app + eval + 5 OZ 5.6.1) & 0 High/Med/Low; 2 Info on ReportRegistry (8 Info unfiltered) & PASS\_WITH\_INFO \\
+Key Curve Membership (Known Gap) & Audit F1 & publishKey checks 65 B length \& 0x04 prefix & Off-curve key check deferred (EIP-7212 future work) & LIMITATION \\
+\hline
+\end{tabular}
+\end{table}

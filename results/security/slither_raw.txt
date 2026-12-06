@@ -1,10 +1,14 @@
-'npx hardhat clean' running (wd: C:\Users\HP\Documents\research_paper)
-'npx hardhat clean --global' running (wd: C:\Users\HP\Documents\research_paper)
+﻿=== SLITHER 0.11.6 CORE-FILTERED SCAN (--filter-paths "node_modules|contracts/OnChainBaseline.sol|contracts/ReportRegistryEventIndexed.sol") ===
 Problem executing hardhat: ◇ injected env (0) from .env
 ◇ injected env (0) from .env
 
-'npx hardhat compile --force' running (wd: C:\Users\HP\Documents\research_paper)
-INFO:Detectors:
+python.exe : INFO:Detectors:
+At line:9 char:1
++ & $py -m slither . --hardhat-ignore-compile --filter-paths "node_modu ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO:Detectors::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
 Detector: timestamp
 ReportRegistry.reportExists(bytes32) (contracts/ReportRegistry.sol#479-481) uses timestamp for comparisons
 	Dangerous comparisons:
@@ -12,6 +16,215 @@ ReportRegistry.reportExists(bytes32) (contracts/ReportRegistry.sol#479-481) uses
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
 INFO:Detectors:
 Detector: cyclomatic-complexity
-ReportRegistry.createReport(bytes32,address,string,string,bytes32,bytes,bytes) (contracts/ReportRegistry.sol#132-194) has a high cyclomatic complexity (12).
+ReportRegistry.createReport(bytes32,address,string,string,bytes32,bytes,bytes) (contracts/ReportRegistry.sol#132-194) 
+has a high cyclomatic complexity (12).
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#cyclomatic-complexity
-INFO:Slither:. analyzed (8 contracts with 102 detectors), 2 result(s) found
+INFO:Slither:. analyzed (9 contracts with 102 detectors), 2 result(s) found
+
+=== SLITHER 0.11.6 UNFILTERED SCAN (ALL 9 COMPILED CONTRACTS) ===
+Problem executing hardhat: ◇ injected env (0) from .env
+◇ injected env (0) from .env
+
+python.exe : INFO:Detectors:
+At line:12 char:1
++ & $py -m slither . --hardhat-ignore-compile 2>&1 | Out-File -FilePath ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO:Detectors::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Detector: timestamp
+ReportRegistry.reportExists(bytes32) (contracts/ReportRegistry.sol#479-481) uses timestamp for comparisons
+	Dangerous comparisons:
+	- _reports[reportId].reportId != bytes32(0) (contracts/ReportRegistry.sol#480)
+ReportRegistryEventIndexed.reportExists(bytes32) (contracts/ReportRegistryEventIndexed.sol#267-269) uses timestamp for 
+comparisons
+	Dangerous comparisons:
+	- _reports[reportId].reportId != bytes32(0) (contracts/ReportRegistryEventIndexed.sol#268)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+INFO:Detectors:
+Detector: pragma
+3 different versions of Solidity are used:
+	- Version constraint ^0.8.20 is used by:
+		-^0.8.20 (node_modules/@openzeppelin/contracts/access/AccessControl.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/Context.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/introspection/ERC165.sol#4)
+		-^0.8.20 (contracts/OnChainBaseline.sol#2)
+		-^0.8.20 (contracts/PatientChainAccessControl.sol#2)
+		-^0.8.20 (contracts/ReportRegistry.sol#2)
+		-^0.8.20 (contracts/ReportRegistryEventIndexed.sol#2)
+	- Version constraint >=0.8.4 is used by:
+		->=0.8.4 (node_modules/@openzeppelin/contracts/access/IAccessControl.sol#4)
+	- Version constraint >=0.4.16 is used by:
+		->=0.4.16 (node_modules/@openzeppelin/contracts/utils/introspection/IERC165.sol#4)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#different-pragma-directives-are-used
+INFO:Detectors:
+Detector: cyclomatic-complexity
+ReportRegistry.createReport(bytes32,address,string,string,bytes32,bytes,bytes) (contracts/ReportRegistry.sol#132-194) 
+has a high cyclomatic complexity (12).
+ReportRegistryEventIndexed.createReport(bytes32,address,string,string,bytes32,bytes,bytes) 
+(contracts/ReportRegistryEventIndexed.sol#95-143) has a high cyclomatic complexity (12).
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#cyclomatic-complexity
+INFO:Detectors:
+Detector: solc-version
+Version constraint ^0.8.20 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- VerbatimInvalidDeduplication
+	- FullInlinerNonExpressionSplitArgumentEvaluationOrder
+	- MissingSideEffectsOnSelectorAccess.
+It is used by:
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/access/AccessControl.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/Context.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/introspection/ERC165.sol#4)
+	- ^0.8.20 (contracts/OnChainBaseline.sol#2)
+	- ^0.8.20 (contracts/PatientChainAccessControl.sol#2)
+	- ^0.8.20 (contracts/ReportRegistry.sol#2)
+	- ^0.8.20 (contracts/ReportRegistryEventIndexed.sol#2)
+Version constraint >=0.8.4 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- FullInlinerNonExpressionSplitArgumentEvaluationOrder
+	- MissingSideEffectsOnSelectorAccess
+	- AbiReencodingHeadOverflowWithStaticArrayCleanup
+	- DirtyBytesArrayToStorage
+	- DataLocationChangeInInternalOverride
+	- NestedCalldataArrayAbiReencodingSizeValidation
+	- SignedImmutables.
+It is used by:
+	- >=0.8.4 (node_modules/@openzeppelin/contracts/access/IAccessControl.sol#4)
+Version constraint >=0.4.16 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- DirtyBytesArrayToStorage
+	- ABIDecodeTwoDimensionalArrayMemory
+	- KeccakCaching
+	- EmptyByteArrayCopy
+	- DynamicArrayCleanup
+	- ImplicitConstructorCallvalueCheck
+	- TupleAssignmentMultiStackSlotComponents
+	- MemoryArrayCreationOverflow
+	- privateCanBeOverridden
+	- SignedArrayStorageCopy
+	- ABIEncoderV2StorageArrayWithMultiSlotElement
+	- DynamicConstructorArgumentsClippedABIV2
+	- UninitializedFunctionPointerInConstructor_0.4.x
+	- IncorrectEventSignatureInLibraries_0.4.x
+	- ExpExponentCleanup
+	- NestedArrayFunctionCallDecoder
+	- ZeroFunctionSelector.
+It is used by:
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/utils/introspection/IERC165.sol#4)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#incorrect-versions-of-solidity
+INFO:Slither:. analyzed (9 contracts with 102 detectors), 8 result(s) found
+
+=== COMPILED CONTRACT SUMMARY ===
+Problem executing hardhat: ◇ injected env (0) from .env
+◇ injected env (0) from .env
+
+python.exe : INFO:Printers:
+At line:15 char:1
++ & $py -m slither . --hardhat-ignore-compile --print contract-summary  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO:Printers::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
++ Contract AccessControl
+  - From Context
+    - _contextSuffixLength() (internal)
+    - _msgData() (internal)
+    - _msgSender() (internal)
+  - From AccessControl
+    - _checkRole(bytes32) (internal)
+    - _checkRole(bytes32,address) (internal)
+    - _grantRole(bytes32,address) (internal)
+    - _revokeRole(bytes32,address) (internal)
+    - _setRoleAdmin(bytes32,bytes32) (internal)
+    - getRoleAdmin(bytes32) (public)
+    - grantRole(bytes32,address) (public)
+    - hasRole(bytes32,address) (public)
+    - renounceRole(bytes32,address) (public)
+    - revokeRole(bytes32,address) (public)
+    - supportsInterface(bytes4) (public)
+
++ Contract IAccessControl
+  - From IAccessControl
+    - getRoleAdmin(bytes32) (external)
+    - grantRole(bytes32,address) (external)
+    - hasRole(bytes32,address) (external)
+    - renounceRole(bytes32,address) (external)
+    - revokeRole(bytes32,address) (external)
+
++ Contract Context
+  - From Context
+    - _contextSuffixLength() (internal)
+    - _msgData() (internal)
+    - _msgSender() (internal)
+
++ Contract ERC165
+  - From ERC165
+    - supportsInterface(bytes4) (public)
+
++ Contract IERC165
+  - From IERC165
+    - supportsInterface(bytes4) (external)
+
++ Contract OnChainBaseline (Most derived contract)
+  - From OnChainBaseline
+    - getReportPayload(bytes32) (external)
+    - storeReport(bytes32,address,string,bytes,bytes32,bytes,bytes) (external)
+
++ Contract PatientChainAccessControl (Most derived contract)
+  - From AccessControl
+    - _checkRole(bytes32) (internal)
+    - _checkRole(bytes32,address) (internal)
+    - _grantRole(bytes32,address) (internal)
+    - _revokeRole(bytes32,address) (internal)
+    - _setRoleAdmin(bytes32,bytes32) (internal)
+    - getRoleAdmin(bytes32) (public)
+    - grantRole(bytes32,address) (public)
+    - hasRole(bytes32,address) (public)
+    - renounceRole(bytes32,address) (public)
+    - revokeRole(bytes32,address) (public)
+    - supportsInterface(bytes4) (public)
+  - From Context
+    - _contextSuffixLength() (internal)
+    - _msgData() (internal)
+    - _msgSender() (internal)
+  - From PatientChainAccessControl
+    - constructor(address) (public)
+    - deactivateUser(address) (external)
+    - getAllDoctors(uint256,uint256) (external)
+    - getAllPatients(uint256,uint256) (external)
+    - getDoctorCount() (external)
+    - getPatientCount() (external)
+    - getPublicKey(address) (external)
+    - getUser(address) (external)
+    - isActiveDoctor(address) (external)
+    - isActivePatient(address) (external)
+    - onboardDoctor(address,string) (external)
+    - onboardPatient(address,string) (external)
+    - publishKey(bytes) (external)
+    - roleOf(address) (external)
+
++ Contract ReportRegistry (Most derived contract)
+  - From ReportRegistry
+    - constructor(address) (public)
+    - createReport(bytes32,address,string,string,bytes32,bytes,bytes) (external)
+    - getAccessList(bytes32) (external)
+    - getReportForCaller(bytes32) (external)
+    - getReportsByDoctor(address,uint256,uint256) (external)
+    - getReportsByPatient(address,uint256,uint256) (external)
+    - getReportsSharedWith(address,uint256,uint256) (external)
+    - grantAccess(bytes32,address,bytes) (external)
+    - reportExists(bytes32) (external)
+    - revokeAccess(bytes32,address) (external)
+    - revokeReport(bytes32) (external)
+    - verifyReport(bytes32) (external)
+
++ Contract ReportRegistryEventIndexed (Most derived contract)
+  - From ReportRegistryEventIndexed
+    - constructor(address) (public)
+    - createReport(bytes32,address,string,string,bytes32,bytes,bytes) (external)
+    - getAccessList(bytes32) (external)
+    - getReportForCaller(bytes32) (external)
+    - grantAccess(bytes32,address,bytes) (external)
+    - reportExists(bytes32) (external)
+    - revokeAccess(bytes32,address) (external)
+    - revokeReport(bytes32) (external)
+    - verifyReport(bytes32) (external)
+
+INFO:Slither:. analyzed (9 contracts)

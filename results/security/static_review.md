@@ -2,11 +2,17 @@
 
 ## 1. Automated Static Analysis (`Slither 0.11.6`)
 
-Executed via `python -m slither . --filter-paths "node_modules|contracts/OnChainBaseline.sol"` (`results/security/slither_raw.txt`).
-- **Scope:** `8` Solidity contracts analyzed with `102` detectors (`0` High, `0` Medium findings).
-- **Results (`2` findings):**
-  1. `[Informational / False Positive]` `timestamp`: `ReportRegistry.reportExists(bytes32)` (`contracts/ReportRegistry.sol#479-481`) flagged because the `Report` struct contains a `uint256 issuedAt` field, although `reportExists` itself checks `_reports[reportId].reportId != bytes32(0)` and never compares `block.timestamp`.
-  2. `[Informational]` `cyclomatic-complexity`: `ReportRegistry.createReport` (`contracts/ReportRegistry.sol#132-194`) has cyclomatic complexity `12` due to explicit input-validation and uniqueness guards.
+Executed via `python -m slither . --filter-paths "node_modules|contracts/OnChainBaseline.sol|contracts/ReportRegistryEventIndexed.sol"` (`results/security/slither_raw.txt`), plus an unfiltered full-workspace pass.
+- **Exact Compiled Scope (`9` contracts, `102` detectors):**
+  - Core application contracts (`2`): `PatientChainAccessControl` (`contracts/PatientChainAccessControl.sol`) and `ReportRegistry` (`contracts/ReportRegistry.sol`)
+  - Evaluation-only contracts (`2`): `OnChainBaseline` (`contracts/OnChainBaseline.sol`) and `ReportRegistryEventIndexed` (`contracts/ReportRegistryEventIndexed.sol`)
+  - Inherited/imported OpenZeppelin `5.6.1` contracts (`5`): `AccessControl`, `IAccessControl`, `Context`, `ERC165`, `IERC165`
+  *(Note: prior to adding `ReportRegistryEventIndexed.sol`, the compilation unit contained `8` contracts. In Slither, `--filter-paths` suppresses detector reporting from OpenZeppelin and the evaluation contracts while compiling the full 9-contract project.)*
+- **Severity Summary (`0` High / Medium / Low across all `9` contracts):**
+  - **Core-Filtered Scan (`2` Informational findings on `ReportRegistry.sol`, `0` High/Medium/Low):**
+    1. `[Informational / False Positive]` `timestamp`: `ReportRegistry.reportExists(bytes32)` (`contracts/ReportRegistry.sol#479-481`) flagged because the `Report` struct contains `uint256 issuedAt`, although `reportExists` checks `_reports[reportId].reportId != bytes32(0)` and never reads `block.timestamp`.
+    2. `[Informational]` `cyclomatic-complexity`: `ReportRegistry.createReport` (`contracts/ReportRegistry.sol#132-194`) has cyclomatic complexity `12` due to explicit input-validation and uniqueness guards.
+  - **Unfiltered Full Scan (`8` Informational/Optimization findings across all `9` contracts, `0` High/Medium/Low):** Adds `timestamp` and `cyclomatic-complexity=12` on evaluation-only `ReportRegistryEventIndexed`, `pragma` version-constraint variance across OpenZeppelin (`>=0.4.16`, `>=0.8.4`, `^0.8.20`) and app/eval contracts (`^0.8.20`), and `solc-version` advisory for `^0.8.20`. `OnChainBaseline.sol` and `PatientChainAccessControl.sol` have `0` findings beyond `pragma`/`solc-version`.
 
 ---
 

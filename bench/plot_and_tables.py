@@ -6,12 +6,18 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from matplotlib.patches import FancyBboxPatch
+
 RAW_DIR = os.path.join("results", "raw")
 FIG_DIR = os.path.join("results", "figures")
 TBL_DIR = os.path.join("results", "tables")
+PAPER_FIG_DIR = os.path.join("results", "paper", "figures")
+PAPER_TBL_DIR = os.path.join("results", "paper", "tables")
 
 os.makedirs(FIG_DIR, exist_ok=True)
 os.makedirs(TBL_DIR, exist_ok=True)
+os.makedirs(PAPER_FIG_DIR, exist_ok=True)
+os.makedirs(PAPER_TBL_DIR, exist_ok=True)
 
 COLORS = {
     "navy": "#1B365D",
@@ -44,9 +50,9 @@ def read_csv(filename):
         return list(csv.DictReader(f))
 
 
-def write_csv_and_tex(stem, headers, rows, caption, label):
-    csv_path = os.path.join(TBL_DIR, f"{stem}.csv")
-    tex_path = os.path.join(TBL_DIR, f"{stem}.tex")
+def write_csv_and_tex(stem, headers, rows, caption, label, out_dir=TBL_DIR):
+    csv_path = os.path.join(out_dir, f"{stem}.csv")
+    tex_path = os.path.join(out_dir, f"{stem}.tex")
 
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -89,10 +95,14 @@ def write_csv_and_tex(stem, headers, rows, caption, label):
         f.write("\n".join(lines) + "\n")
 
 
-def save_fig(fig, stem):
+def save_fig(fig, stem, extra_dir=None, extra_stem=None):
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, f"{stem}.png"), dpi=300, bbox_inches="tight")
     fig.savefig(os.path.join(FIG_DIR, f"{stem}.pdf"), bbox_inches="tight")
+    if extra_dir:
+        es = extra_stem or stem
+        fig.savefig(os.path.join(extra_dir, f"{es}.png"), dpi=300, bbox_inches="tight")
+        fig.savefig(os.path.join(extra_dir, f"{es}.pdf"), bbox_inches="tight")
     plt.close(fig)
 
 
@@ -421,7 +431,7 @@ def main():
     ax2.set_xlabel("Retrieval Payload Size (MB)")
     ax2.legend(frameon=False, loc="upper left", fontsize=7.5)
 
-    save_fig(fig, "fig5_e2e_latency_stacked")
+    save_fig(fig, "fig5_e2e_latency_stacked", PAPER_FIG_DIR, "figP3_e2e_latency_stacked")
 
     # =========================================================================
     # Fig 6 & T6: Scalability with Data Volume
@@ -477,7 +487,7 @@ def main():
     ax2.set_xticks(ks)
     ax2.legend(frameon=False, loc="upper left", fontsize=7.5)
 
-    save_fig(fig, "fig6_scalability")
+    save_fig(fig, "fig6_scalability", PAPER_FIG_DIR, "figP4_scalability")
 
     # =========================================================================
     # Fig 7 & T7: Hardhat JSON-RPC Concurrency
@@ -568,19 +578,35 @@ def main():
     )
 
     # =========================================================================
-    # T10: Related Work & Architecture Comparison
+    # T10: Related Work & Architecture Comparison (8 Real Papers + PatientChain)
     # =========================================================================
+    t10_headers = [
+        "Paper",
+        "RBAC",
+        "IPFS",
+        "ECIES/ECC",
+        "Per-User Revocation",
+        "Key Validation",
+        "Gas Reported",
+        "Security Analysis",
+        "Tests",
+    ]
     t10_rows = [
-        ["Traditional Centralized EHR", "Web2 SQL/NoSQL", "No (Server ACL)", "No", "No", "Server-side", "N/A (Central)", "N/A", "N/A"],
-        ["Naive On-Chain Baseline", "OnChainBaseline.sol", "No", "No (On-chain)", "No", "None", "None", "Yes (OOG >= 24 KB)", "Baseline only"],
-        ["Reference Hybrid (AUDIT.md)", "Supabase + EVM", "Partial (localStorage override)", "Yes (IPFS)", "JWK / localStorage", "Owner-only file grant", "None", "Not reported", "Contract-only"],
-        ["PatientChain (Ours)", "Pure-Web3 EVM + Kubo", "Yes (On-chain RBAC)", "Yes (Kubo + IDB)", "Yes (P-256 ECIES)", "Patient & Doctor (69.6k gas)", "Length + 0x04 prefix*", "Yes (T2, T6, T9)", "7/7 Sec + 64/64 Unit + Slither"],
+        ["Azaria et al. (2016) [MedRec]", "No (PPR+Reg.)", "No (SQL DB)", "No (Sig-only)", "Yes (PPR perm.)", "No", "No", "Conceptual", "Prototype only"],
+        ["Nguyen et al. (2019)", "Partial (Admin)", "Yes (AWS IPFS)", "No (RSA)", "Admin-only", "No", "No", "Yes (Thm. 1-2)", "AWS + Android"],
+        ["Shahnaz et al. (2019)", "Yes (OZ Roles)", "Yes (IPFS)", "No", "No (Del rec.)", "No", "Formula only", "Qualitative", "JMeter load"],
+        ["Sun et al. (2020)", "No (CP-ABE)", "Yes (IPFS)", "No (Pairing)", "No (Fut. work)", "No", "Yes (Table 5)", "Yes (IND-CPA)", "PBC + Gas sim"],
+        ["Siam et al. (2025)", "Yes (4 roles+PIN)", "No (SQL DB)", "No (AES-CBC)", "No (Validator)", "No", "Yes (Table 3)", "Yes (Scyther)", "Ganache + load"],
+        ["Romel et al. (2025)", "No (1-pat/ctr)", "Yes (IPFS/S3)", "Yes (secp256k1)", "Yes (31.2k gas)", "Registry (ver.)", "Yes (L1+L2)", "Yes (Proofs)", "Sepolia + IPFS"],
+        ["Prasad & Rao (2026)", "Yes (RBAC+cons.)", "Yes (IPFS)", "No (RSA-2048)", "Tabulated (est. 45k)", "No", "Yes (Table 3)", "Threat+sim atk", "Ganache (30 req)"],
+        ["Rao & Selvan (2026)", "Yes (Fabric RBAC)", "Yes (IPFS)", "Yes (ECDHE)", "Session clear", "No (MSP cert)", "N/A (Fabric)", "Conceptual", "Fabric sim"],
+        ["PatientChain (Ours)", "Yes (OZ RBAC)", "Yes (Kubo+IDB)", "Yes (P-256)", "Yes (69.6k gas)", "Len + 0x04*", "Yes (T2,T6,Opt)", "Slither+Review", "7 Sec + 64 Unit"],
     ]
     write_csv_and_tex(
         "T10_related_work_comparison",
-        ["System", "Architecture", "RBAC", "IPFS", "ECIES Keys", "Revocation", "Key Validation", "Gas Reported", "Security Tests"],
+        t10_headers,
         t10_rows,
-        "Architectural and Feature Comparison (*On-chain curve membership check noted as limitation)",
+        "Comparison Against Published Blockchain EHR Systems (*publishKey checks 65 B length and 0x04 prefix; curve check noted as limitation)",
         "tab:related_work",
     )
 
@@ -611,11 +637,11 @@ def main():
     ax1.errorbar([s / 1024 for s in on_sizes], on_gas_m, yerr=on_gas_s, label="On-Chain Baseline", color=COLORS["crimson"], marker="s", capsize=3, linewidth=1.8)
     if fail_sizes:
         min_fail_kb = min(fail_sizes) / 1024
-        ax1.axvline(min_fail_kb, color=COLORS["amber"], linestyle="--", linewidth=1.3, label=f"Baseline OOG >= {min_fail_kb:g} KB")
+        ax1.axvline(min_fail_kb, color=COLORS["amber"], linestyle="--", linewidth=1.3, label=f"Exceeds block gas limit >= {min_fail_kb:g} KB")
     ax1.set_xlabel("Payload Size (KB)")
     ax1.set_ylabel("Gas Used (Millions)")
     ax1.set_ylim(0, max(on_gas_m) * 1.28)
-    ax1.legend(frameon=False, loc="upper left", fontsize=8)
+    ax1.legend(frameon=False, loc="upper left", fontsize=7.5)
 
     hyb_lat_m = [stats([x[1] for x in base_grp["hybrid_patientchain"][s]])["mean"] for s in hyb_sizes]
     hyb_lat_s = [stats([x[1] for x in base_grp["hybrid_patientchain"][s]])["std"] for s in hyb_sizes]
@@ -626,15 +652,294 @@ def main():
     ax2.errorbar([s / 1024 for s in on_sizes], on_lat_m, yerr=on_lat_s, label="On-Chain Baseline", color=COLORS["crimson"], marker="s", capsize=3, linewidth=1.8)
     if fail_sizes:
         min_fail_kb = min(fail_sizes) / 1024
-        ax2.axvline(min_fail_kb, color=COLORS["amber"], linestyle="--", linewidth=1.3, label=f"Baseline OOG >= {min_fail_kb:g} KB")
+        ax2.axvline(min_fail_kb, color=COLORS["amber"], linestyle="--", linewidth=1.3, label=f"Exceeds block gas limit >= {min_fail_kb:g} KB")
     ax2.set_xlabel("Payload Size (KB)")
     ax2.set_ylabel("Transaction Latency (ms)")
     ax2.set_ylim(0, max(on_lat_m) * 1.32)
-    ax2.legend(frameon=False, loc="upper left", fontsize=8)
+    ax2.legend(frameon=False, loc="upper left", fontsize=7.5)
 
-    save_fig(fig, "fig8_hybrid_vs_baseline")
+    save_fig(fig, "fig8_hybrid_vs_baseline", PAPER_FIG_DIR, "figP5_hybrid_vs_baseline")
 
-    print("Generated 8 figures (PNG+PDF) and 10 tables (CSV+TEX) successfully.")
+    # =========================================================================
+    # PAPER-READY SELECTION (results/paper/: 6 Tables + 5 Figures)
+    # =========================================================================
+
+    # P1: Experimental Setup (= T1)
+    write_csv_and_tex(
+        "P1_experimental_setup",
+        ["Component", "Specification"],
+        t1_rows,
+        "Experimental Hardware and Software Setup",
+        "tab:paper_setup",
+        out_dir=PAPER_TBL_DIR,
+    )
+
+    # P2: Trimmed Gas per Main Function + Event-Indexed Optimization (Before vs. After)
+    opt_rows = read_csv("gas_optimization_summary.csv")
+    opt_by_op = {r["operation"]: r for r in opt_rows}
+    main_ops = {
+        ("PatientChainAccessControl", "deploy (constructor)"),
+        ("PatientChainAccessControl", "onboardDoctor"),
+        ("PatientChainAccessControl", "onboardPatient"),
+        ("PatientChainAccessControl", "publishKey"),
+        ("PatientChainAccessControl", "deactivateUser"),
+        ("ReportRegistry", "deploy (constructor)"),
+        ("ReportRegistry", "createReport (first)"),
+        ("ReportRegistry", "createReport (steady)"),
+        ("ReportRegistry", "grantAccess"),
+        ("ReportRegistry", "revokeAccess"),
+        ("ReportRegistry", "revokeReport"),
+    }
+    p2_rows = []
+    for row in t2_rows:
+        c_name, op_name, mean_g, std_g, _eth, usd_g, _notes = row
+        if (c_name, op_name) not in main_ops:
+            continue
+        opt_key = "deploy (Registry)" if (c_name == "ReportRegistry" and op_name == "deploy (constructor)") else op_name
+        o = opt_by_op.get(opt_key)
+        if o:
+            p2_rows.append([
+                c_name,
+                op_name,
+                f"{int(round(float(mean_g))):,} ({float(std_g):.1f})",
+                f"${usd_g}",
+                f"{int(round(float(o['after_mean_gas']))):,} ({float(o['after_std_gas']):.1f})",
+                f"-{int(o['gas_saved']):,} (-{float(o['reduction_pct']):.2f}%)",
+                f"${o['after_usd']}",
+            ])
+        else:
+            p2_rows.append([
+                c_name,
+                op_name,
+                f"{int(round(float(mean_g))):,} ({float(std_g):.1f})",
+                f"${usd_g}",
+                "-",
+                "-",
+                "-",
+            ])
+    write_csv_and_tex(
+        "P2_gas_main_and_opt",
+        ["Contract", "Operation", "Gas Mean (Std)", "Est. USD*", "Event-Idx Gas (Std)", "Saved (%)", "Opt. USD*"],
+        p2_rows,
+        "Main Function Gas Consumption and Event-Indexed Optimization (*Assumed 20 gwei, $3,000/ETH; ReportRegistry paired opt baseline within 4-12 calldata zero-byte gas)",
+        "tab:paper_gas",
+        out_dir=PAPER_TBL_DIR,
+    )
+
+    # P3: Merged Crypto (T3) + Kubo IPFS (T4) across Key Ops & 3 Sizes (1, 10, 50 MB)
+    p3_rows = []
+    for op_name, lbl in [
+        ("wallet_derive_keypair", "P-256 Derive Keypair"),
+        ("ecies_wrap", "ECIES Wrap Key"),
+        ("ecies_unwrap", "ECIES Unwrap Key"),
+    ]:
+        r = by_op[op_name][0.0]
+        p3_rows.append([
+            lbl, "32 B Key", r["runs"],
+            f"{float(r['mean_ms']):.3f}", f"{float(r['std_ms']):.3f}",
+            f"{float(r['median_ms']):.3f}", f"{float(r['p95_ms']):.3f}", "NA",
+        ])
+    for sz in [1.0, 10.0, 50.0]:
+        for src, op_name, lbl in [
+            (by_op, "sha256", "SHA-256 (@noble)"),
+            (by_op, "aes_gcm_encrypt", "AES-256-GCM Encrypt"),
+            (by_op, "aes_gcm_decrypt", "AES-256-GCM Decrypt"),
+            (ipfs_by_op, "add", "IPFS add (Kubo)"),
+            (ipfs_by_op, "cat", "IPFS cat (Kubo)"),
+        ]:
+            r = src[op_name][sz]
+            p3_rows.append([
+                lbl, f"{sz:g} MB", r["runs"],
+                f"{float(r['mean_ms']):.3f}", f"{float(r['std_ms']):.3f}",
+                f"{float(r['median_ms']):.3f}", f"{float(r['p95_ms']):.3f}",
+                f"{float(r['mean_throughput_mb_s']):.2f}",
+            ])
+    write_csv_and_tex(
+        "P3_crypto_ipfs_merged",
+        ["Operation", "Size", "Runs", "Mean (ms)", "Std (ms)", "Median (ms)", "p95 (ms)", "Throughput (MB/s)"],
+        p3_rows,
+        "Client Cryptographic and Local Kubo IPFS Timings (Key Wrapping and 1, 10, 50 MB Payloads)",
+        "tab:paper_crypto_ipfs",
+        out_dir=PAPER_TBL_DIR,
+    )
+
+    # P4: Scalability (= T6)
+    write_csv_and_tex(
+        "P4_scalability",
+        ["Dimension", "Count", "Write Gas (create/grant)", "Bounded Op Gas (pag50/revFirst)", "Linear Scan Gas (full/revLast)", "Read Latency (ms)"],
+        t6_rows,
+        "Contract Gas and Read Latency Scalability Across Report Volume (N) and Grantees (K)",
+        "tab:paper_scalability",
+        out_dir=PAPER_TBL_DIR,
+    )
+
+    # P5: Security Tests (T8) + Threat Model Combined
+    p5_rows = [
+        ["Confidentiality (IPFS/Wrong Key)", "SEC-7", "AES-256-GCM payload + P-256 ECIES key wrap", "Wrong-key unwrapKey threw auth tag error", "PASS"],
+        ["Ciphertext Integrity (Tamper)", "SEC-4", "AES-256-GCM 128-bit auth tag", "1-bit flip at byte 20 rejected on decrypt", "PASS"],
+        ["Plaintext Integrity (Alteration)", "SEC-5", "On-chain SHA-256 digest + verifyReport", "1-byte PDF change returns exists=false", "PASS"],
+        ["Unauthorized Record Access", "SEC-1", "_authorizedDoctors check in getReportForCaller", "Attacker & ungranted doctor revert (NotAuthorizedCaller)", "PASS"],
+        ["Revocation & Deactivation", "SEC-2", "revokeAccess swap-and-pop + delete _wrappedKeys; deactivateUser", "Revoked/deactivated calls revert immediately", "PASS"],
+        ["Role Governance (RBAC)", "SEC-3", "OpenZeppelin AccessControl + active profile gates", "Non-role callers revert across 5 restricted methods", "PASS"],
+        ["Replay / Duplicate Prevention", "SEC-6", "_reportIdUsed, _hashUsed, DuplicateGrant guards", "Duplicate ID/hash/grant/onboard/revoke revert", "PASS"],
+        ["Manual Re-Entrancy Audit", "SEC-8", "No payable/ETH transfers or external untrusted calls", "Zero re-entrancy surface; 5 design notes logged", "PASS_WITH_FINDINGS"],
+        ["Static Analysis (Slither 0.11.6)", "SLITHER-1", "102 detectors across 9 contracts (app + eval + 5 OZ 5.6.1)", "0 High/Med/Low; 2 Info on ReportRegistry (8 Info unfiltered)", "PASS_WITH_INFO"],
+        ["Key Curve Membership (Known Gap)", "Audit F1", "publishKey checks 65 B length & 0x04 prefix", "Off-curve key check deferred (EIP-7212 future work)", "LIMITATION"],
+    ]
+    write_csv_and_tex(
+        "P5_security_and_threat_model",
+        ["Threat / Security Property", "Verification ID", "Mechanism / Control", "Observed Result", "Status"],
+        p5_rows,
+        "Threat Model Mitigation, Security Test Suite, and Slither Static Analysis Summary",
+        "tab:paper_security",
+        out_dir=PAPER_TBL_DIR,
+    )
+
+    # P6: Related Work Comparison (= Rebuilt T10)
+    write_csv_and_tex(
+        "P6_related_work_comparison",
+        t10_headers,
+        t10_rows,
+        "Related-Work Architectural, Cryptographic, and Empirical Comparison (*publishKey checks 65 B length and 0x04 prefix)",
+        "tab:paper_related_work",
+        out_dir=PAPER_TBL_DIR,
+    )
+
+    # Fig P2: Combined Two-Panel Crypto (fig1) and IPFS (fig2) vs. Payload Size
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 3.8))
+    for op, label, color, marker in [
+        ("sha256", "SHA-256 (@noble/hashes)", COLORS["crimson"], "o"),
+        ("aes_gcm_encrypt", "AES-256-GCM Encrypt (Web Crypto)", COLORS["navy"], "s"),
+        ("aes_gcm_decrypt", "AES-256-GCM Decrypt (Web Crypto)", COLORS["teal"], "^"),
+    ]:
+        means = [float(by_op[op][s]["mean_ms"]) for s in sizes]
+        stds = [float(by_op[op][s]["std_ms"]) for s in sizes]
+        ax1.errorbar(sizes, means, yerr=stds, label=label, color=color, marker=marker, capsize=3, linewidth=1.8)
+    ax1.set_xscale("log")
+    ax1.set_xlabel("Payload Size (MB)")
+    ax1.set_ylabel("Execution Time (ms)")
+    ax1.set_title("(a) Client-Side Cryptographic Operations", fontsize=9.5)
+    ax1.set_xticks(sizes)
+    ax1.set_xticklabels(["0.1", "1", "5", "10", "50"])
+    ax1.minorticks_off()
+    ax1.set_ylim(bottom=0)
+    ax1.legend(frameon=False, loc="upper left", fontsize=7.5)
+
+    for op, label, color, marker in [
+        ("add", "IPFS add (/api/v0/add)", COLORS["navy"], "o"),
+        ("cat", "IPFS cat (/api/v0/cat)", COLORS["teal"], "s"),
+    ]:
+        means = [float(ipfs_by_op[op][s]["mean_ms"]) for s in sizes]
+        stds = [float(ipfs_by_op[op][s]["std_ms"]) for s in sizes]
+        ax2.errorbar(sizes, means, yerr=stds, label=label, color=color, marker=marker, capsize=3, linewidth=1.8)
+    ax2.set_xscale("log")
+    ax2.set_xlabel("Payload Size (MB)")
+    ax2.set_ylabel("Latency (ms)")
+    ax2.set_title(f"(b) Local Kubo IPFS ({kubo_ver}) Transfer", fontsize=9.5)
+    ax2.set_xticks(sizes)
+    ax2.set_xticklabels(["0.1", "1", "5", "10", "50"])
+    ax2.minorticks_off()
+    ax2.set_ylim(bottom=0)
+    ax2.legend(frameon=False, loc="upper left", fontsize=7.5)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(PAPER_FIG_DIR, "figP2_crypto_and_ipfs_two_panel.png"), dpi=300, bbox_inches="tight")
+    fig.savefig(os.path.join(PAPER_FIG_DIR, "figP2_crypto_and_ipfs_two_panel.pdf"), bbox_inches="tight")
+    plt.close(fig)
+
+    # Fig P1: Architecture & Upload/Access Sequence Diagram (from ARCHITECTURE_SUMMARY.md)
+    fig, (ax_arch, ax_seq) = plt.subplots(2, 1, figsize=(10.2, 8.0), gridspec_kw={"height_ratios": [1.05, 1.3]})
+    for ax in (ax_arch, ax_seq):
+        ax.set_xlim(0, 100)
+        ax.set_ylim(0, 100)
+        ax.axis("off")
+
+    def draw_box(ax, x, y, w, h, title, subtitle="", fc="#F8FAFC", ec="#1B365D", lw=1.4):
+        box = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.6,rounding_size=1.5", facecolor=fc, edgecolor=ec, linewidth=lw, zorder=2)
+        ax.add_patch(box)
+        if subtitle:
+            ax.text(x + w / 2, y + h * 0.68, title, ha="center", va="center", fontsize=8.5, fontweight="bold", color="#0F172A", zorder=3)
+            ax.text(x + w / 2, y + h * 0.30, subtitle, ha="center", va="center", fontsize=7.1, color="#334155", zorder=3)
+        else:
+            ax.text(x + w / 2, y + h / 2, title, ha="center", va="center", fontsize=8.5, fontweight="bold", color="#0F172A", zorder=3)
+
+    def draw_arrow(ax, x1, y1, x2, y2, label="", lx=None, ly=None, color="#1B365D", rad=0.0):
+        ax.annotate(
+            "", xy=(x2, y2), xytext=(x1, y1),
+            arrowprops=dict(arrowstyle="-|>", color=color, lw=1.25, connectionstyle=f"arc3,rad={rad}"),
+            zorder=4,
+        )
+        if label:
+            tx = lx if lx is not None else (x1 + x2) / 2
+            ty = ly if ly is not None else (y1 + y2) / 2
+            ax.text(tx, ty, label, ha="center", va="center", fontsize=7.0, color=color,
+                    bbox=dict(boxstyle="round,pad=0.16", facecolor="white", edgecolor="none", alpha=0.95), zorder=5)
+
+    def draw_polyline_arrow(ax, pts, label="", lx=None, ly=None, color="#1B365D"):
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        ax.plot(xs[:-1], ys[:-1], color=color, lw=1.25, zorder=4)
+        ax.annotate(
+            "", xy=pts[-1], xytext=pts[-2],
+            arrowprops=dict(arrowstyle="-|>", color=color, lw=1.25),
+            zorder=4,
+        )
+        if label and lx is not None and ly is not None:
+            ax.text(lx, ly, label, ha="center", va="center", fontsize=7.0, color=color,
+                    bbox=dict(boxstyle="round,pad=0.16", facecolor="white", edgecolor="none", alpha=0.95), zorder=5)
+
+    # Panel (a): System Architecture (orthogonal non-overlapping routing)
+    ax_arch.text(50, 96, "(a) PatientChain Pure-Web3 Hybrid Architecture (Zero Backend)", ha="center", va="center", fontsize=9.8, fontweight="bold", color="#0F172A")
+    draw_box(ax_arch, 2, 36, 22, 28, "Browser Client (React 18)", "MetaMask EIP-6963 (personal_sign)\nZero backend; in-memory P-256 key", fc="#EFF6FF", ec=COLORS["navy"])
+    draw_box(ax_arch, 35, 56, 26, 23, "Crypto Engine (crypto.js)", "HKDF P-256, AES-256-GCM,\nSHA-256, ECIES wrap/unwrap", fc="#F0FDFA", ec=COLORS["teal"])
+    draw_box(ax_arch, 35, 20, 26, 23, "Off-Chain Storage (ipfs.js)", "1. Kubo IPFS (:5001)  2. Pinata\n3. IndexedDB fallback (IV || CT)", fc="#FFFBEB", ec=COLORS["amber"])
+    draw_box(ax_arch, 73, 56, 25, 23, "PatientChainAccessControl", "OpenZeppelin RBAC (Admin/Doc/Pat)\nUserProfile + 65 B P-256 PubKeys", fc="#F8FAFC", ec=COLORS["slate"])
+    draw_box(ax_arch, 73, 20, 25, 23, "ReportRegistry Contract", "624 B Metadata, sha256Hash,\nipfsCid, _wrappedKeys, indexes", fc="#F8FAFC", ec=COLORS["navy"])
+
+    draw_arrow(ax_arch, 24.6, 55, 34.4, 67, "PDF / Sign", lx=29.2, ly=64, color=COLORS["teal"])
+    draw_arrow(ax_arch, 48, 55.4, 48, 43.6, "Ciphertext (IV || CT)", lx=48, ly=49.5, color=COLORS["amber"])
+    draw_arrow(ax_arch, 61.6, 31.5, 72.4, 31.5, "ipfsCid +\nwrappedKeys", lx=67.0, ly=31.5, color=COLORS["navy"])
+    draw_arrow(ax_arch, 85.5, 43.6, 85.5, 55.4, "isActiveRole /\ngetPublicKey", lx=85.5, ly=49.5, color=COLORS["slate"])
+    draw_polyline_arrow(ax_arch, [(13, 64.8), (13, 87), (85.5, 87), (85.5, 79.8)], "MetaMask Tx: onboardDoctor/Patient, publishKey(pubKey)", lx=49, ly=87, color=COLORS["slate"])
+    draw_polyline_arrow(ax_arch, [(13, 35.2), (13, 10), (85.5, 10), (85.5, 19.2)], "MetaMask Tx & Calls: createReport, grantAccess, revokeAccess, verifyReport", lx=49, ly=10, color=COLORS["navy"])
+
+    # Panel (b): Upload, Access Grant, Retrieval & Revocation Sequence
+    ax_seq.text(50, 96, "(b) Upload, Access-Grant, Retrieval, and Revocation Protocol Sequence", ha="center", va="center", fontsize=9.8, fontweight="bold", color="#0F172A")
+    actors = [
+        (11, "Client\n(Doc / Pat)"),
+        (37, "Crypto\n(crypto.js)"),
+        (63, "IPFS\n(Kubo)"),
+        (89, "Smart Contracts\n(Access + Registry)"),
+    ]
+    for ax_x, title in actors:
+        draw_box(ax_seq, ax_x - 9.5, 80, 19, 11, title, fc="#F1F5F9", ec=COLORS["navy"], lw=1.2)
+        ax_seq.plot([ax_x, ax_x], [4, 79.4], linestyle=":", color="#94A3B8", linewidth=1.1, zorder=1)
+
+    seq_steps = [
+        (73, 11, 37, "1. Build PDF -> SHA-256 -> AES-GCM Enc -> 2x ECIES Wrap (Doc, Pat)", COLORS["teal"]),
+        (64, 37, 63, "2. Upload ciphertext (IV || CT) -> return ipfsCid", COLORS["amber"]),
+        (55, 11, 89, "3. createReport(id, patient, title, cid, sha256, docWrap, patWrap)", COLORS["navy"]),
+        (46, 11, 89, "4. Access Grant: getReport -> unwrap -> wrap(doc2) -> grantAccess", COLORS["slate"]),
+        (37, 11, 89, "5. Retrieval: getReportForCaller(id) -> (cid, wrappedKey, sha256Hash)", COLORS["navy"]),
+        (28, 11, 63, "6. IPFS download(cid) -> fetch ciphertext -> unwrapKey -> decryptAES", COLORS["amber"]),
+        (19, 11, 37, "7. Verify SHA-256(decrypted PDF) == on-chain sha256Hash", COLORS["teal"]),
+        (10, 11, 89, "8. Revoke: revokeAccess(id, doc2) swap-and-pop + delete wrappedKey", COLORS["crimson"]),
+    ]
+    for y_pos, x_src, x_dst, txt, col in seq_steps:
+        ax_seq.annotate(
+            "", xy=(x_dst, y_pos), xytext=(x_src, y_pos),
+            arrowprops=dict(arrowstyle="-|>", color=col, lw=1.3), zorder=3,
+        )
+        mid = (x_src + x_dst) / 2
+        ax_seq.text(mid, y_pos + 2.7, txt, ha="center", va="center", fontsize=7.2, color="#0F172A",
+                    bbox=dict(boxstyle="round,pad=0.14", facecolor="white", edgecolor="none", alpha=0.92), zorder=4)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(PAPER_FIG_DIR, "figP1_architecture_and_sequences.png"), dpi=300, bbox_inches="tight")
+    fig.savefig(os.path.join(PAPER_FIG_DIR, "figP1_architecture_and_sequences.pdf"), bbox_inches="tight")
+    plt.close(fig)
+
+    print("Generated 8 full figures, 10 full tables, and results/paper/ (6 tables + 5 figures) successfully.")
 
 
 if __name__ == "__main__":

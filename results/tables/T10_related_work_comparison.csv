@@ -1,5 +1,10 @@
-System,Architecture,RBAC,IPFS,ECIES Keys,Revocation,Key Validation,Gas Reported,Security Tests
-Traditional Centralized EHR,Web2 SQL/NoSQL,No (Server ACL),No,No,Server-side,N/A (Central),N/A,N/A
-Naive On-Chain Baseline,OnChainBaseline.sol,No,No (On-chain),No,None,None,Yes (OOG >= 24 KB),Baseline only
-Reference Hybrid (AUDIT.md),Supabase + EVM,Partial (localStorage override),Yes (IPFS),JWK / localStorage,Owner-only file grant,None,Not reported,Contract-only
-PatientChain (Ours),Pure-Web3 EVM + Kubo,Yes (On-chain RBAC),Yes (Kubo + IDB),Yes (P-256 ECIES),Patient & Doctor (69.6k gas),Length + 0x04 prefix*,"Yes (T2, T6, T9)",7/7 Sec + 64/64 Unit + Slither
+Paper,RBAC,IPFS,ECIES/ECC,Per-User Revocation,Key Validation,Gas Reported,Security Analysis,Tests
+Azaria et al. (2016) [MedRec],No (PPR+Reg.),No (SQL DB),No (Sig-only),Yes (PPR perm.),No,No,Conceptual,Prototype only
+Nguyen et al. (2019),Partial (Admin),Yes (AWS IPFS),No (RSA),Admin-only,No,No,Yes (Thm. 1-2),AWS + Android
+Shahnaz et al. (2019),Yes (OZ Roles),Yes (IPFS),No,No (Del rec.),No,Formula only,Qualitative,JMeter load
+Sun et al. (2020),No (CP-ABE),Yes (IPFS),No (Pairing),No (Fut. work),No,Yes (Table 5),Yes (IND-CPA),PBC + Gas sim
+Siam et al. (2025),Yes (4 roles+PIN),No (SQL DB),No (AES-CBC),No (Validator),No,Yes (Table 3),Yes (Scyther),Ganache + load
+Romel et al. (2025),No (1-pat/ctr),Yes (IPFS/S3),Yes (secp256k1),Yes (31.2k gas),Registry (ver.),Yes (L1+L2),Yes (Proofs),Sepolia + IPFS
+Prasad & Rao (2026),Yes (RBAC+cons.),Yes (IPFS),No (RSA-2048),Tabulated (est. 45k),No,Yes (Table 3),Threat+sim atk,Ganache (30 req)
+Rao & Selvan (2026),Yes (Fabric RBAC),Yes (IPFS),Yes (ECDHE),Session clear,No (MSP cert),N/A (Fabric),Conceptual,Fabric sim
+PatientChain (Ours),Yes (OZ RBAC),Yes (Kubo+IDB),Yes (P-256),Yes (69.6k gas),Len + 0x04*,"Yes (T2,T6,Opt)",Slither+Review,7 Sec + 64 Unit

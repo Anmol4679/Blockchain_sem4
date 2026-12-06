@@ -1,0 +1,22 @@
+\begin{table}[htbp]
+\centering
+\caption{Main Function Gas Consumption and Event-Indexed Optimization (*Assumed 20 gwei, \$3,000/ETH; ReportRegistry paired opt baseline within 4-12 calldata zero-byte gas)}
+\label{tab:paper_gas}
+\begin{tabular}{lrrrrrr}
+\hline
+\textbf{Contract} & \textbf{Operation} & \textbf{Gas Mean (Std)} & \textbf{Est. USD*} & \textbf{Event-Idx Gas (Std)} & \textbf{Saved (\%)} & \textbf{Opt. USD*} \\
+\hline
+PatientChainAccessControl & deploy (constructor) & 1,577,373 (0.0) & \$94.64 & - & - & - \\
+ReportRegistry & deploy (constructor) & 1,609,879 (6.9) & \$96.59 & 1,380,118 (0.0) & -229,765 (-14.27\%) & \$82.81 \\
+PatientChainAccessControl & onboardDoctor & 155,061 (9872.7) & \$9.30 & - & - & - \\
+PatientChainAccessControl & onboardPatient & 154,883 (9872.7) & \$9.29 & - & - & - \\
+PatientChainAccessControl & publishKey & 119,050 (0.0) & \$7.14 & - & - & - \\
+ReportRegistry & createReport (first) & 753,571 (13.9) & \$45.21 & 621,523 (0.0) & -132,052 (-17.52\%) & \$37.29 \\
+ReportRegistry & createReport (steady) & 702,279 (0.0) & \$42.14 & 621,523 (0.0) & -80,744 (-11.50\%) & \$37.29 \\
+ReportRegistry & grantAccess & 241,205 (6.9) & \$14.47 & 196,524 (0.0) & -44,669 (-18.52\%) & \$11.79 \\
+ReportRegistry & revokeAccess & 69,571 (5.8) & \$4.17 & 60,120 (0.0) & -9,441 (-13.57\%) & \$3.61 \\
+ReportRegistry & revokeReport & 50,169 (6.9) & \$3.01 & 50,129 (0.0) & -40 (-0.08\%) & \$3.01 \\
+PatientChainAccessControl & deactivateUser & 34,070 (0.0) & \$2.04 & - & - & - \\
+\hline
+\end{tabular}
+\end{table}
